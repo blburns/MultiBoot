@@ -1,0 +1,13 @@
+id: anaconda-ks
+family: anaconda-ks
+label: Anaconda kickstart
+outputs:
+  - template: anaconda-ks.cfg.j2
+    filename: ks.cfg
+defaults:
+  hostname: rocky-pxe
+  timezone: UTC
+  disk: sda
+  packages:
+    - "@core"
+    - openssh-server

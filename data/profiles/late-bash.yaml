@@ -1,0 +1,9 @@
+id: late-bash
+family: late-bash
+label: Late-command / %post snippet
+outputs:
+  - template: late-bash.sh.j2
+    filename: late.sh
+defaults:
+  commands:
+    - echo "multi-netboot late-bash"

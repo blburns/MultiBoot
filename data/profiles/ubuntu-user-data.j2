@@ -1,0 +1,34 @@
+#cloud-config
+autoinstall:
+  version: 1
+  locale: {{ locale }}
+  keyboard:
+    layout: {{ keymap }}
+  identity:
+    hostname: {{ hostname }}
+    username: {{ secrets.get("user_name", "ubuntu") }}
+{% if secrets.get("user_password_hash") %}
+    password: "{{ secrets.user_password_hash }}"
+{% else %}
+    password: "!"
+{% endif %}
+  ssh:
+    install-server: true
+    allow-pw: true
+{% if secrets.get("ssh_authorized_keys") %}
+    authorized-keys:
+{% for key in secrets.ssh_authorized_keys %}
+      - {{ key }}
+{% endfor %}
+{% endif %}
+  storage:
+    layout:
+      name: direct
+      match:
+        path: {{ disk }}
+  packages:
+{% for pkg in packages %}
+    - {{ pkg }}
+{% endfor %}
+  late-commands:
+    - timedatectl set-timezone {{ timezone }} || true

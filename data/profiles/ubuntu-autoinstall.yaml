@@ -1,0 +1,16 @@
+id: ubuntu-autoinstall
+family: ubuntu-autoinstall
+label: Ubuntu Subiquity autoinstall
+outputs:
+  - template: ubuntu-user-data.j2
+    filename: user-data
+  - template: ubuntu-meta-data.j2
+    filename: meta-data
+defaults:
+  hostname: ubuntu-pxe
+  locale: en_US
+  keymap: us
+  timezone: UTC
+  disk: /dev/sda
+  packages:
+    - openssh-server

@@ -1,0 +1,22 @@
+#cloud-config
+autoinstall:
+  version: 1
+  locale: en_US
+  keyboard:
+    layout: us
+  identity:
+    hostname: lab-ubuntu
+    username: ubuntu
+    password: "!"
+  ssh:
+    install-server: true
+    allow-pw: true
+  storage:
+    layout:
+      name: direct
+      match:
+        path: /dev/sda
+  packages:
+    - openssh-server
+  late-commands:
+    - timedatectl set-timezone UTC || true

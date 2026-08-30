@@ -1,0 +1,15 @@
+id: debian-preseed
+family: debian-preseed
+label: Debian preseed
+outputs:
+  - template: debian-preseed.cfg.j2
+    filename: preseed.cfg
+defaults:
+  locale: en_US.UTF-8
+  keymap: us
+  timezone: UTC
+  hostname: debian-pxe
+  domain: netboot.local
+  disk: /dev/sda
+  packages:
+    - openssh-server
