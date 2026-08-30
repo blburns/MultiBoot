@@ -14,5 +14,4 @@ rendered/
 *.meta.json
 *.bak
 .DS_Store
-.DS_Store
 .multiboot/
