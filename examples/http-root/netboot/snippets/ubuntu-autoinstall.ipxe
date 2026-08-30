@@ -1,0 +1,6 @@
+#!ipxe
+# Optional fragment. Semicolon in ds= must be escaped in iPXE scripts.
+set ubuntu ${netboot_root}/assets/ubuntu
+kernel ${ubuntu}/vmlinuz initrd=initrd autoinstall ds=nocloud-net\;s=${netboot_root}/unattended/autoinstall/
+initrd ${ubuntu}/initrd
+boot

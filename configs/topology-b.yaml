@@ -1,0 +1,70 @@
+# Topology B — existing router/corporate DHCP owns leases.
+# Omit dhcp: so render skips dist/dhcp/. Set option 66/67 (or proxy DHCP)
+# on the existing server. See docs/coexistence-dhcp.md.
+
+version: 1
+
+network:
+  http_base_url: http://192.168.50.10/netboot
+
+http:
+  document_root: /srv/http
+  listen:
+    - 0.0.0.0:80
+  directory_listing: false
+  range_requests: true
+
+tftp:
+  root_directory: /var/tftp
+  listen_address: 0.0.0.0
+  listen_port: 69
+  ipv6_enabled: false
+  max_file_size: 33554432
+  allowed_extensions:
+    - kpxe
+    - efi
+    - pxe
+    - ipxe
+    - "0"
+
+tftp_chain_boot: true
+
+menu:
+  title: MultiBoot (existing DHCP)
+  timeout_ms: 15000
+  default: local
+  entries:
+    - type: gap
+      label: "--- Actions ---"
+    - type: local
+      id: local
+      label: Boot local disk
+    - type: shell
+      id: shell
+      label: iPXE shell
+    - type: reboot
+      id: reboot
+      label: Reboot
+    - type: gap
+      label: "--- Linux ---"
+    - type: linux
+      id: debian12
+      label: Debian 12 netinst (preseed)
+      kernel: assets/debian/vmlinuz
+      initrd: assets/debian/initrd.gz
+      cmdline: >-
+        auto=true priority=critical
+        preseed/url=http://192.168.50.10/netboot/unattended/preseed/debian.cfg
+    - type: linux
+      id: clonezilla
+      label: Clonezilla live
+      kernel: assets/clonezilla/vmlinuz
+      initrd: assets/clonezilla/initrd.img
+      cmdline: boot=live union=overlay username=user
+    - type: wimboot
+      id: winpe
+      label: Windows PE (custom)
+      wimboot: assets/winpe/wimboot
+      bcd: assets/winpe/BCD
+      bootsdi: assets/winpe/boot.sdi
+      bootwim: assets/winpe/boot.wim

@@ -1,0 +1,130 @@
+# Reference mixed-install menu: Linux, Windows PE, rescue, and external chain.
+# Stage assets under the HTTP netboot tree before using these entries
+# (see docs/asset-staging.md). Licensing for Windows media is your responsibility.
+
+version: 1
+
+network:
+  http_base_url: http://192.168.50.10/netboot
+
+dhcp:
+  subnet_name: netboot-lab
+  network: 192.168.50.0/24
+  range_start: 192.168.50.100
+  range_end: 192.168.50.200
+  gateway: 192.168.50.1
+  dns_servers:
+    - 192.168.50.1
+    - 8.8.8.8
+  domain_name: netboot.local
+  lease_time: 86400
+  max_lease_time: 172800
+  listen_addresses:
+    - 0.0.0.0:67
+  pxe:
+    next_server: 192.168.50.10
+    bootfile_bios: undionly.kpxe
+    bootfile_uefi: ipxe.efi
+    default_arch: bios
+
+http:
+  document_root: /srv/http
+  listen:
+    - 0.0.0.0:80
+  directory_listing: false
+  range_requests: true
+
+tftp:
+  root_directory: /var/tftp
+  listen_address: 0.0.0.0
+  listen_port: 69
+  ipv6_enabled: false
+  max_file_size: 33554432
+  allowed_extensions:
+    - kpxe
+    - efi
+    - pxe
+    - ipxe
+    - "0"
+
+tftp_chain_boot: true
+
+menu:
+  title: Datacenter Install Menu
+  timeout_ms: 15000
+  default: local
+  entries:
+    - type: gap
+      label: "--- Actions ---"
+    - type: local
+      id: local
+      label: Boot local disk
+    - type: shell
+      id: shell
+      label: iPXE shell
+    - type: reboot
+      id: reboot
+      label: Reboot
+    - type: gap
+      label: "--- Linux ---"
+    - type: linux
+      id: debian12
+      label: Debian 12 netinst (preseed)
+      kernel: assets/debian/vmlinuz
+      initrd: assets/debian/initrd.gz
+      cmdline: >-
+        auto=true priority=critical vga=788
+        preseed/url=http://192.168.50.10/netboot/unattended/preseed/debian.cfg
+    - type: linux
+      id: ubuntu2404
+      label: Ubuntu 24.04 Server (autoinstall)
+      kernel: assets/ubuntu/vmlinuz
+      initrd: assets/ubuntu/initrd
+      cmdline: >-
+        autoinstall ds=nocloud-net;s=http://192.168.50.10/netboot/unattended/autoinstall/
+    - type: linux
+      id: rocky9
+      label: Rocky Linux 9 (kickstart)
+      kernel: assets/rocky/vmlinuz
+      initrd: assets/rocky/initrd.img
+      cmdline: >-
+        inst.ks=http://192.168.50.10/netboot/unattended/kickstart/rocky.ks
+        inst.repo=http://192.168.50.10/netboot/assets/rocky/os
+    - type: gap
+      label: "--- Rescue / imaging ---"
+    - type: linux
+      id: clonezilla
+      label: Clonezilla live
+      kernel: assets/clonezilla/vmlinuz
+      initrd: assets/clonezilla/initrd.img
+      cmdline: boot=live union=overlay username=user
+    - type: linux
+      id: systemrescue
+      label: SystemRescue
+      kernel: assets/systemrescue/vmlinuz
+      initrd: assets/systemrescue/initrd.img
+      cmdline: archisobasedir=sysresccd
+    - type: memdisk_iso
+      id: gparted
+      label: GParted Live ISO (BIOS, small image)
+      memdisk: isos/memdisk
+      iso: isos/tools/gparted.iso
+    - type: gap
+      label: "--- Windows ---"
+    - type: wimboot
+      id: winpe
+      label: Windows PE (custom)
+      wimboot: assets/winpe/wimboot
+      bcd: assets/winpe/BCD
+      bootsdi: assets/winpe/boot.sdi
+      bootwim: assets/winpe/boot.wim
+    - type: gap
+      label: "--- External ---"
+    - type: chain
+      id: netbootxyz
+      label: netboot.xyz (external menu)
+      url: https://boot.netboot.xyz
+    - type: echo
+      id: wds
+      label: Chain to WDS/MDT (configure URL)
+      message: Replace with a chain entry to your WDS/MDT iPXE or wdsnbp path

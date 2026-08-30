@@ -1,0 +1,22 @@
+#cloud-config
+# Ubuntu Server autoinstall (Subiquity). Directory must also contain meta-data.
+# Kernel cmdline: autoinstall ds=nocloud-net;s=http://<host>/netboot/unattended/autoinstall/
+
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  identity:
+    hostname: ubuntu-pxe
+    username: operator
+    # Replace with: openssl passwd -6
+    password: "CHANGE_ME_HASH"
+  ssh:
+    install-server: true
+    allow-pw: true
+  storage:
+    layout:
+      name: lvm
+  late-commands:
+    - echo 'Edit this stub before production use' > /target/etc/motd

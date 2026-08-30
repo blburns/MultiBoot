@@ -1,0 +1,6 @@
+#!ipxe
+# MultiBoot entry — served from TFTP (optional) or copy to HTTP as boot.ipxe.
+# Replace HTTP_SERVER with your simple-httpd IP or DNS name.
+
+set http_server http://HTTP_SERVER_PLACEHOLDER
+chain ${http_server}/netboot/boot.ipxe

@@ -1,0 +1,2 @@
+# nocloud meta-data (may be empty). Instance identity is optional.
+instance-id: ubuntu-pxe

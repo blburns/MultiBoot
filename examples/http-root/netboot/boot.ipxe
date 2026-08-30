@@ -1,0 +1,5 @@
+#!ipxe
+# HTTP entry — set base URL then load menu (edit IP/hostname for your simple-httpd).
+
+set netboot_root http://HTTP_SERVER_PLACEHOLDER/netboot
+chain ${netboot_root}/menu.ipxe

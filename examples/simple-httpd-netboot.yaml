@@ -1,0 +1,24 @@
+# MultiBoot example for SimpleDaemons/simple-httpd.
+# Prefer rendering: multiboot render -c configs/lab.yaml -o ./dist
+# Then: sudo cp dist/http/multiboot-httpd.yaml /etc/simple-httpd/netboot.yaml
+#        sudo cp -a dist/http/netboot /srv/http/
+
+server:
+  listen:
+    - "0.0.0.0:80"
+  document_root: "/srv/http"
+  index_files: []
+  directory_listing: false
+  range_requests: true
+  mime_types:
+    ".ipxe": "text/plain"
+    ".kpxe": "application/octet-stream"
+    ".efi": "application/efi"
+    ".wim": "application/octet-stream"
+    ".sdi": "application/octet-stream"
+    ".img": "application/octet-stream"
+    ".iso": "application/octet-stream"
+  logging:
+    level: INFO
+    access_log: /var/log/simple-httpd/access.log
+    error_log: /var/log/simple-httpd/error.log

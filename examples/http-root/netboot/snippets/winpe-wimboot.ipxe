@@ -1,0 +1,8 @@
+#!ipxe
+# Windows PE via wimboot — see docs/asset-staging.md and https://ipxe.org/howto/winpe
+set winpe ${netboot_root}/assets/winpe
+kernel ${winpe}/wimboot
+initrd ${winpe}/BCD BCD
+initrd ${winpe}/boot.sdi boot.sdi
+initrd ${winpe}/boot.wim boot.wim
+boot

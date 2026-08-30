@@ -1,0 +1,6 @@
+#!ipxe
+# Optional fragment — lab.yaml already inlines this as a linux menu entry.
+set debian ${netboot_root}/assets/debian
+kernel ${debian}/vmlinuz initrd=initrd.gz auto=true priority=critical vga=788 preseed/url=${netboot_root}/unattended/preseed/debian.cfg
+initrd ${debian}/initrd.gz
+boot

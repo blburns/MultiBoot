@@ -1,0 +1,14 @@
+[Unit]
+Description=Simple TFTP Daemon (MultiBoot iPXE NBPs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/local/bin/simple-tftpd start --config /etc/simple-tftpd/netboot.json --foreground
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

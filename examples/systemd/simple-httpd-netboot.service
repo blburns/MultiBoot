@@ -1,0 +1,18 @@
+[Unit]
+Description=Simple HTTP Daemon (MultiBoot netboot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=simple-httpd
+Group=simple-httpd
+ExecStart=/usr/local/bin/simple-httpd -c /etc/simple-httpd/netboot.yaml
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=simple-httpd
+
+[Install]
+WantedBy=multi-user.target

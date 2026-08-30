@@ -1,0 +1,48 @@
+# MultiBoot example for SimpleDaemons/simple-dhcpd (Topology A).
+# Prefer rendering: multiboot render -c configs/lab.yaml -o ./dist
+# This file matches the generated PXE keys (next_server, options 66/67, classes).
+
+server:
+  listen_addresses: ["0.0.0.0:67"]
+  enable_logging: true
+
+subnets:
+  - name: netboot-lab
+    network: "192.168.50.0"
+    prefix_length: 24
+    range_start: "192.168.50.100"
+    range_end: "192.168.50.200"
+    gateway: "192.168.50.1"
+    dns_servers: ["192.168.50.1", "8.8.8.8"]
+    domain_name: "netboot.local"
+    lease_time: 86400
+    max_lease_time: 172800
+    next_server: "192.168.50.10"
+    siaddr: "192.168.50.10"
+    bootfile: "undionly.kpxe"
+    options:
+      - code: 66
+        name: "TFTP_SERVER_NAME"
+        data: "192.168.50.10"
+      - code: 67
+        name: "BOOTFILE_NAME"
+        data: "undionly.kpxe"
+    classes:
+      - name: bios
+        match:
+          option: 93
+          value: 0
+        bootfile: "undionly.kpxe"
+        options:
+          - code: 67
+            name: "BOOTFILE_NAME"
+            data: "undionly.kpxe"
+      - name: uefi_x64
+        match:
+          option: 93
+          value: 7
+        bootfile: "ipxe.efi"
+        options:
+          - code: 67
+            name: "BOOTFILE_NAME"
+            data: "ipxe.efi"

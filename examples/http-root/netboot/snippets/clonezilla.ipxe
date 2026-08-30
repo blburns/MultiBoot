@@ -1,0 +1,5 @@
+#!ipxe
+set cz ${netboot_root}/assets/clonezilla
+kernel ${cz}/vmlinuz initrd=initrd.img boot=live union=overlay username=user
+initrd ${cz}/initrd.img
+boot

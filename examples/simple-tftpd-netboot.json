@@ -1,0 +1,30 @@
+{
+    "network": {
+        "listen_address": "0.0.0.0",
+        "listen_port": 69,
+        "ipv6_enabled": false
+    },
+    "filesystem": {
+        "root_directory": "/var/tftp",
+        "allowed_directories": ["/var/tftp"]
+    },
+    "security": {
+        "read_enabled": true,
+        "write_enabled": false,
+        "max_file_size": 33554432,
+        "overwrite_protection": true,
+        "allowed_extensions": ["kpxe", "efi", "pxe", "ipxe", "0"],
+        "allowed_clients": []
+    },
+    "performance": {
+        "block_size": 1432,
+        "timeout": 5,
+        "window_size": 4,
+        "max_retries": 5
+    },
+    "logging": {
+        "level": "INFO",
+        "log_file": "/var/log/simple-tftpd.log",
+        "console_logging": true
+    }
+}

@@ -1,0 +1,87 @@
+# Topology A lab — dedicated netboot VLAN, simple-dhcpd is the only DHCP server.
+# Validate/render:
+#   multiboot validate -c configs/lab.yaml
+#   multiboot render -c configs/lab.yaml -o ./dist
+# Then deploy dist/ and stage kernels per docs/lab-checklist.md and docs/asset-staging.md.
+
+version: 1
+
+network:
+  http_base_url: http://192.168.50.10/netboot
+
+dhcp:
+  subnet_name: netboot-lab
+  network: 192.168.50.0/24
+  range_start: 192.168.50.100
+  range_end: 192.168.50.200
+  gateway: 192.168.50.1
+  dns_servers:
+    - 192.168.50.1
+    - 8.8.8.8
+  domain_name: netboot.local
+  lease_time: 86400
+  max_lease_time: 172800
+  listen_addresses:
+    - 0.0.0.0:67
+  pxe:
+    next_server: 192.168.50.10
+    bootfile_bios: undionly.kpxe
+    bootfile_uefi: ipxe.efi
+    default_arch: bios
+
+http:
+  document_root: /srv/http
+  listen:
+    - 0.0.0.0:80
+  directory_listing: false
+  range_requests: true
+
+tftp:
+  root_directory: /var/tftp
+  listen_address: 0.0.0.0
+  listen_port: 69
+  ipv6_enabled: false
+  max_file_size: 33554432
+  allowed_extensions:
+    - kpxe
+    - efi
+    - pxe
+    - ipxe
+    - "0"
+
+tftp_chain_boot: true
+
+menu:
+  title: MultiBoot lab
+  timeout_ms: 15000
+  default: local
+  entries:
+    - type: gap
+      label: "--- Actions ---"
+    - type: local
+      id: local
+      label: Boot local disk
+    - type: shell
+      id: shell
+      label: iPXE shell
+    - type: reboot
+      id: reboot
+      label: Reboot
+    - type: gap
+      label: "--- Linux ---"
+    - type: linux
+      id: debian12
+      label: Debian 12 netinst (preseed)
+      kernel: assets/debian/vmlinuz
+      initrd: assets/debian/initrd.gz
+      cmdline: >-
+        auto=true priority=critical vga=788
+        preseed/url=http://192.168.50.10/netboot/unattended/preseed/debian.cfg
+    - type: gap
+      label: "--- Rescue ---"
+    - type: linux
+      id: clonezilla
+      label: Clonezilla live
+      kernel: assets/clonezilla/vmlinuz
+      initrd: assets/clonezilla/initrd.img
+      cmdline: boot=live union=overlay username=user

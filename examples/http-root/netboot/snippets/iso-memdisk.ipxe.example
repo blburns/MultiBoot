@@ -1,0 +1,11 @@
+#!ipxe
+# Example: boot a SMALL ISO via memdisk (BIOS-friendly).
+# 1. Copy memdisk from Syslinux (bios build) to your HTTP tree.
+# 2. Place the .iso next to it or under isos/.
+# 3. Rename this file to .ipxe and fix ${base} / filenames.
+# UEFI: often does not work; prefer kernel+initrd from the ISO for Linux.
+
+set base http://HTTP_SERVER_PLACEHOLDER/netboot/isos
+kernel ${base}/memdisk iso
+initrd ${base}/example-small.iso
+boot

@@ -1,0 +1,30 @@
+#!ipxe
+# Sample multiboot menu — add kernel/initrd items under :labels.
+
+set netboot_root http://HTTP_SERVER_PLACEHOLDER/netboot
+
+:start
+clear
+menu MultiBoot (example)
+item --gap -- ------------------------- actions -------------------------
+item local      Boot local disk
+item shell      iPXE shell
+item reboot     Reboot
+item --gap -- ------------------------- installers (add yours) -------------------------
+item example    Example: chain to docs only
+choose --timeout 8000 --default local target || goto local
+
+:local
+exit
+
+:shell
+shell
+goto start
+
+:reboot
+reboot
+
+:example
+echo Place OS entries here: kernel/initrd from ${netboot_root}/assets/...
+prompt
+goto start
