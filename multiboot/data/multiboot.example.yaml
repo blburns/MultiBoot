@@ -1,0 +1,81 @@
+# MultiBoot — copy to multiboot.yaml and edit.
+# Run: multiboot validate -c multiboot.yaml && multiboot render -c multiboot.yaml -o ./dist
+
+version: 1
+
+network:
+  # URL iPXE uses for menus and assets (simple-httpd document root must expose /netboot/...)
+  http_base_url: http://192.168.50.10/netboot
+
+# Omit dhcp: to skip rendering dhcp/multiboot-dhcp.yaml
+dhcp:
+  subnet_name: netboot-lab
+  network: 192.168.50.0/24
+  range_start: 192.168.50.100
+  range_end: 192.168.50.200
+  gateway: 192.168.50.1
+  dns_servers:
+    - 192.168.50.1
+    - 8.8.8.8
+  domain_name: netboot.local
+  lease_time: 86400
+  max_lease_time: 172800
+  listen_addresses:
+    - 0.0.0.0:67
+  pxe:
+    next_server: 192.168.50.10
+    bootfile_bios: undionly.kpxe
+    bootfile_uefi: ipxe.efi
+
+# simple-httpd — omit http: to use defaults, or set http: null to skip
+http:
+  document_root: /srv/http
+  listen:
+    - 0.0.0.0:80
+  directory_listing: false
+  range_requests: true
+
+# Omit tftp: to skip tftp/multiboot-tftpd.json
+tftp:
+  root_directory: /var/tftp
+  listen_address: 0.0.0.0
+  listen_port: 69
+  ipv6_enabled: false
+  max_file_size: 33554432
+  allowed_extensions:
+    - kpxe
+    - efi
+    - pxe
+    - ipxe
+    - "0"
+
+# TFTP boot.ipxe that chains to HTTP (copy to TFTP root or point DHCP at it)
+tftp_chain_boot: true
+
+menu:
+  title: MultiBoot
+  timeout_ms: 8000
+  default: local
+  entries:
+    - type: gap
+      label: "--- Actions ---"
+    - type: local
+      id: local
+      label: Boot local disk
+    - type: shell
+      id: shell
+      label: iPXE shell
+    - type: reboot
+      id: reboot
+      label: Reboot
+    - type: gap
+      label: "--- Install / rescue (examples) ---"
+    - type: memdisk_iso
+      id: memdisk_demo
+      label: Memdisk ISO (BIOS, small image only)
+      memdisk: isos/memdisk
+      iso: isos/example.iso
+    - type: echo
+      id: placeholder
+      label: Edit multiboot.yaml for more entries
+      message: Add linux, wimboot, chain, or memdisk_iso entries; see configs/lab.yaml
