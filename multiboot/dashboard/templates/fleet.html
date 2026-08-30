@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Fleet — MultiBoot{% endblock %}
+{% block header %}Fleet{% endblock %}
+{% block content %}
+<p class="text-muted">Netboot servers to probe. SSH uses <code>BatchMode</code> and the key path in the named env var (default <code>MULTIBOOT_SSH_KEY</code>). Passwords are never stored. Start/stop is not available yet.</p>
+<div class="row">
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h3 class="card-title">Hosts</h3>
+        <button class="btn btn-sm btn-outline-secondary" id="btn-probe-all">Probe all</button>
+      </div>
+      <div class="card-body table-responsive p-0">
+        <table class="table mb-0">
+          <thead><tr><th>ID</th><th>Label</th><th>Address</th><th></th></tr></thead>
+          <tbody>
+            {% for h in hosts %}
+            <tr>
+              <td><code>{{ h.id }}</code>{% if h.local %} <span class="badge bg-info">local</span>{% endif %}</td>
+              <td>{{ h.label }}</td>
+              <td>{{ h.address }}{% if not h.local %}:{{ h.ssh_port }}{% endif %}</td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary btn-probe" data-id="{{ h.id }}">Probe</button>
+                <button class="btn btn-sm btn-outline-danger btn-del-host" data-id="{{ h.id }}">Delete</button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted">No hosts yet. Add one below (use local for this machine).</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <pre class="card card-body d-none" id="probe-out" style="max-height:24rem;overflow:auto"></pre>
+  </div>
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Add host</h3></div>
+      <div class="card-body">
+        <form id="form-host" class="mb-ctrl-s">
+          <div class="mb-2"><label class="form-label">ID</label>
+            <input class="form-control" name="id" required pattern="[A-Za-z][A-Za-z0-9_-]*" placeholder="lab"></div>
+          <div class="mb-2"><label class="form-label">Label</label>
+            <input class="form-control" name="label" required placeholder="Lab netboot"></div>
+          <div class="mb-2"><label class="form-label">Address</label>
+            <input class="form-control" name="address" required placeholder="192.168.50.10"></div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="host-local" name="local">
+            <label class="form-check-label" for="host-local">This machine (no SSH)</label>
+          </div>
+          <div class="mb-2"><label class="form-label">SSH user</label>
+            <input class="form-control" name="ssh_user" value="root"></div>
+          <div class="mb-2"><label class="form-label">SSH port</label>
+            <input class="form-control" type="number" name="ssh_port" value="22"></div>
+          <div class="mb-2"><label class="form-label">Key env var</label>
+            <input class="form-control" name="ssh_key_env" value="MULTIBOOT_SSH_KEY"></div>
+          <div class="mb-2"><label class="form-label">HTTP base URL override</label>
+            <input class="form-control" name="http_base_url" placeholder="leave empty to use network.http_base_url"></div>
+          <p class="text-muted mb-1">Expected daemons</p>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="d-dhcp" checked><label class="form-check-label" for="d-dhcp">dhcp</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="d-tftp" checked><label class="form-check-label" for="d-tftp">tftp</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="d-http" checked><label class="form-check-label" for="d-http">http</label></div>
+          <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="d-sftp"><label class="form-check-label" for="d-sftp">sftp</label></div>
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+function showProbe(data) {
+  const out = document.getElementById('probe-out');
+  out.classList.remove('d-none');
+  out.textContent = JSON.stringify(data, null, 2);
+}
+document.querySelectorAll('.btn-probe').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await apiFetch('/api/v1/hosts/' + encodeURIComponent(btn.dataset.id) + '/status');
+    showProbe(res.ok ? await res.json() : await res.text());
+  });
+});
+document.getElementById('btn-probe-all').addEventListener('click', async () => {
+  const res = await apiFetch('/api/v1/hosts/status');
+  showProbe(res.ok ? await res.json() : await res.text());
+});
+document.querySelectorAll('.btn-del-host').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!confirm('Remove host ' + btn.dataset.id + '?')) return;
+    const res = await apiFetch('/api/v1/hosts/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
+    if (res.ok) location.reload();
+    else showFlash(await res.text(), 'danger');
+  });
+});
+document.getElementById('form-host').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const body = {
+    id: fd.get('id'),
+    label: fd.get('label'),
+    address: fd.get('address'),
+    local: document.getElementById('host-local').checked,
+    ssh_user: fd.get('ssh_user'),
+    ssh_port: parseInt(fd.get('ssh_port'), 10),
+    ssh_key_env: fd.get('ssh_key_env'),
+    http_base_url: fd.get('http_base_url') || null,
+    daemons: {
+      dhcp: document.getElementById('d-dhcp').checked,
+      tftp: document.getElementById('d-tftp').checked,
+      http: document.getElementById('d-http').checked,
+      sftp: document.getElementById('d-sftp').checked
+    }
+  };
+  const res = await apiFetch('/api/v1/hosts', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  if (res.ok) location.reload();
+  else showFlash(await res.text(), 'danger');
+});
+</script>
+{% endblock %}

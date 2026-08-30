@@ -27,6 +27,7 @@ Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). OpenAPI (ClusterControl c
 | `/render` | Run `render_all` to `dist/` |
 | `/deploy` | Dry-run / apply copy (gated) |
 | `/status` | Config, dist freshness, asset coverage, HEAD `boot.ipxe`, optional systemd |
+| `/fleet` | Hosts: local or SSH probes, systemd units, optional `simple-tftpd status --json` |
 
 UI uses **AdminLTE 3** (vendored under `multiboot/dashboard/static/adminlte/`), plus SortableJS and CodeMirror 5.
 
@@ -47,6 +48,7 @@ UI uses **AdminLTE 3** (vendored under `multiboot/dashboard/static/adminlte/`), 
 | GET/PUT | `/settings/dhcp` | `null` body disables DHCP block |
 | GET/PUT | `/settings/tftp` | `null` body disables TFTP block |
 | GET/PUT | `/settings/http` | `null` body disables HTTP block |
+| GET/PUT | `/settings/sftp` | `null` body disables SFTP block |
 | GET/PUT | `/settings/menu` | title, timeout_ms, default |
 | PUT | `/settings/menu/default` | `{"default": "id"}` |
 | PUT | `/settings/general` | `tftp_chain_boot`, optional `deploy` paths |
@@ -74,6 +76,7 @@ Disabled entries (`enabled: false`) are omitted from generated `menu.ipxe`.
 | GET | `/preview/menu.ipxe` | Generated menu text |
 | GET | `/preview/boot.ipxe` | Entry chain script |
 | GET | `/preview/dhcp` | DHCP YAML (or comment if omitted) |
+| GET | `/preview/sftp` | simple-sftpd YAML (or comment if omitted) |
 | GET | `/preview/environment/{key}` | Single-entry iPXE block |
 | POST | `/validate` | Optional body = full config; empty validates the file |
 | GET | `/assets` | `{path, exists, size}` for referenced files |
@@ -88,6 +91,11 @@ Disabled entries (`enabled: false`) are omitted from generated `menu.ipxe`.
 |--------|------|-------|
 | POST | `/render` | Write `dist/`; returns file list |
 | GET | `/status` | `{ok, checks: [{name, ok, detail}]}` |
+| GET | `/hosts` | Configured fleet hosts (no secrets) |
+| POST | `/hosts` | Add host |
+| PUT/DELETE | `/hosts/{id}` | Replace or remove |
+| GET | `/hosts/status` | Probe every host |
+| GET | `/hosts/{id}/status` | Probe one host (SSH or local systemd, HEAD boot.ipxe, tftpd JSON) |
 | GET | `/deploy/plan` | Copy operations |
 | POST | `/deploy/dry-run` | Same as plan |
 | POST | `/deploy` | Copy `dist/` artifacts; requires `MULTIBOOT_ALLOW_DEPLOY=1` |
@@ -106,6 +114,7 @@ Deploy never restarts daemons. After a successful copy, restart `simple-dhcpd` /
 | `MULTIBOOT_DIST` | `dist` | Render output directory |
 | `MULTIBOOT_TOKEN` | unset | If set, require `X-Multiboot-Token` on `/api/*` |
 | `MULTIBOOT_ALLOW_DEPLOY` | unset | Set to `1` to allow `POST /deploy` file copies |
+| `MULTIBOOT_SSH_KEY` | unset | Path to SSH private key for Fleet probes (`hosts[].ssh_key_env` may name a different variable) |
 | `MULTIBOOT_WEBHOOK_URL` | unset | POST JSON `{event, ...}` on save / render / deploy |
 
 Optional deploy destinations can live in `deploy:` in `multiboot.yaml` (Settings → General) or a sidecar `multiboot.deploy.yaml` next to the config:
@@ -117,6 +126,7 @@ paths:
   httpd: /etc/simple-httpd/netboot.yaml
   http_netboot: /srv/http/netboot
   tftp_root: /var/tftp
+  sftp: /etc/simple-sftpd/netboot.yaml
 ```
 
 ## ClusterControl

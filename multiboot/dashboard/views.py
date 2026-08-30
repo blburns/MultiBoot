@@ -14,6 +14,7 @@ from multiboot.dashboard.assets import missing_asset_count, scan_assets, walk_tr
 from multiboot.dashboard.catalog import catalog, template_by_id
 from multiboot.dashboard.deploy import deploy_enabled, plan_copy
 from multiboot.dashboard.environments import find_entry_index, list_entries
+from multiboot.dashboard.fleet import list_hosts
 from multiboot.dashboard.status import run_checks
 from multiboot.dashboard.unattended import list_unattended
 from multiboot.store import ConfigStore
@@ -61,6 +62,7 @@ def overview(request: Request, store: ConfigStore = Depends(get_store)) -> HTMLR
             entries=entries,
             missing_set=missing_set,
             history=store.list_history()[:8],
+            hosts=list_hosts(cfg),
         ),
     )
 
@@ -259,5 +261,20 @@ def status_page(request: Request, store: ConfigStore = Depends(get_store)) -> HT
             "status",
             crumbs=[{"label": "Overview", "href": "/"}, {"label": "Status"}],
             status=run_checks(store),
+        ),
+    )
+
+
+@router.get("/fleet", response_class=HTMLResponse)
+def fleet_page(request: Request, store: ConfigStore = Depends(get_store)) -> HTMLResponse:
+    cfg = store.load()
+    return _TEMPLATES.TemplateResponse(
+        request,
+        "fleet.html",
+        _ctx(
+            request,
+            "fleet",
+            crumbs=[{"label": "Overview", "href": "/"}, {"label": "Fleet"}],
+            hosts=list_hosts(cfg),
         ),
     )

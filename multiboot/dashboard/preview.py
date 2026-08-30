@@ -27,6 +27,15 @@ def preview_dhcp(cfg: MultibootConfig) -> str:
     return text
 
 
+def preview_sftp(cfg: MultibootConfig) -> str:
+    from multiboot.render.sftp import render_sftp_text
+
+    text = render_sftp_text(cfg)
+    if text is None:
+        return "# sftp: omitted — no simple-sftpd staging block\n"
+    return text
+
+
 def preview_environment(cfg: MultibootConfig, key: str) -> str:
     idx = find_entry_index(cfg, key)
     entry = cfg.menu.entries[idx]

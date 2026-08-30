@@ -62,6 +62,7 @@ def run_checks(store: ConfigStore, cfg: MultibootConfig | None = None) -> dict[s
             "simple-dhcpd-netboot",
             "simple-tftpd-netboot",
             "simple-httpd-netboot",
+            *(("simple-sftpd-netboot",) if loaded.sftp else ()),
         ):
             try:
                 r = subprocess.run(

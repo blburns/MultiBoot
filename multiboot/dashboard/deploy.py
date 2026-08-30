@@ -54,6 +54,7 @@ def plan_copy(cfg: MultibootConfig, store: ConfigStore) -> list[dict[str, Any]]:
     add(dist / "http" / "multiboot-httpd.yaml", dest.httpd, "file")
     add(dist / "http" / "netboot", dest.http_netboot, "tree")
     add(dist / "tftp-root", dest.tftp_root, "tree")
+    add(dist / "sftp" / "multiboot-sftpd.yaml", dest.sftp, "file")
     return ops
 
 

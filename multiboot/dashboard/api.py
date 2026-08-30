@@ -12,6 +12,7 @@ from multiboot import __version__
 from multiboot.dashboard.assets import checksum_file, scan_assets, walk_tree
 from multiboot.dashboard.catalog import catalog, template_by_id
 from multiboot.dashboard.deploy import apply_copy, deploy_enabled, plan_copy
+from multiboot.dashboard.fleet import find_host, list_hosts, probe_all, probe_host
 from multiboot.dashboard.environments import (
     append_entry,
     clone_entry,
@@ -23,7 +24,7 @@ from multiboot.dashboard.environments import (
     reorder_entries,
     replace_entry,
 )
-from multiboot.dashboard.preview import preview_boot, preview_dhcp, preview_environment, preview_menu
+from multiboot.dashboard.preview import preview_boot, preview_dhcp, preview_environment, preview_menu, preview_sftp
 from multiboot.dashboard.status import run_checks
 from multiboot.dashboard.unattended import list_unattended, read_unattended, write_unattended
 from multiboot.dashboard.webhooks import fire
@@ -31,9 +32,11 @@ from multiboot.render.all import render_all
 from multiboot.schema import (
     DHCPConfig,
     HTTPConfig,
+    HostConfig,
     MenuConfig,
     MultibootConfig,
     NetworkConfig,
+    SFTPConfig,
     TFTPConfig,
 )
 from multiboot.store import ConfigStore, config_to_dict
@@ -162,6 +165,26 @@ def put_http(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return config_to_dict(_save(store, cfg.model_copy(update={"http": http})))
+
+
+@router.get("/settings/sftp")
+def get_sftp(store: ConfigStore = Depends(get_store)) -> dict[str, Any] | None:
+    sftp = _load(store).sftp
+    return sftp.model_dump() if sftp else None
+
+
+@router.put("/settings/sftp")
+def put_sftp(
+    body: dict[str, Any] | None = Body(None), store: ConfigStore = Depends(get_store)
+) -> dict[str, Any] | None:
+    cfg = _load(store)
+    if body is None:
+        return config_to_dict(_save(store, cfg.model_copy(update={"sftp": None})))
+    try:
+        sftp = SFTPConfig.model_validate(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return config_to_dict(_save(store, cfg.model_copy(update={"sftp": sftp})))
 
 
 class MenuMetaBody(BaseModel):
@@ -364,12 +387,79 @@ def get_preview_dhcp(store: ConfigStore = Depends(get_store)) -> str:
     return preview_dhcp(_load(store))
 
 
+@router.get("/preview/sftp", response_class=PlainTextResponse)
+def get_preview_sftp(store: ConfigStore = Depends(get_store)) -> str:
+    return preview_sftp(_load(store))
+
+
 @router.get("/preview/environment/{key}", response_class=PlainTextResponse)
 def get_preview_env(key: str, store: ConfigStore = Depends(get_store)) -> str:
     try:
         return preview_environment(_load(store), key)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=f"entry not found: {key}") from exc
+
+
+@router.get("/hosts")
+def get_hosts(store: ConfigStore = Depends(get_store)) -> list[dict[str, Any]]:
+    return list_hosts(_load(store))
+
+
+@router.get("/hosts/status")
+def get_hosts_status(store: ConfigStore = Depends(get_store)) -> list[dict[str, Any]]:
+    return probe_all(_load(store))
+
+
+@router.post("/hosts", status_code=201)
+def post_host(body: dict[str, Any], store: ConfigStore = Depends(get_store)) -> dict[str, Any]:
+    cfg = _load(store)
+    try:
+        host = HostConfig.model_validate(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if any(h.id == host.id for h in cfg.hosts):
+        raise HTTPException(status_code=400, detail=f"duplicate host id: {host.id}")
+    hosts = list(cfg.hosts) + [host]
+    cfg = _save(store, cfg.model_copy(update={"hosts": hosts}))
+    return host.model_dump()
+
+
+@router.put("/hosts/{host_id}")
+def put_host(host_id: str, body: dict[str, Any], store: ConfigStore = Depends(get_store)) -> dict[str, Any]:
+    cfg = _load(store)
+    try:
+        find_host(cfg, host_id)
+        host = HostConfig.model_validate(body)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"host not found: {host_id}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if host.id != host_id and any(h.id == host.id for h in cfg.hosts):
+        raise HTTPException(status_code=400, detail=f"duplicate host id: {host.id}")
+    hosts = [host if h.id == host_id else h for h in cfg.hosts]
+    _save(store, cfg.model_copy(update={"hosts": hosts}))
+    return host.model_dump()
+
+
+@router.delete("/hosts/{host_id}", status_code=204)
+def delete_host(host_id: str, store: ConfigStore = Depends(get_store)) -> None:
+    cfg = _load(store)
+    try:
+        find_host(cfg, host_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"host not found: {host_id}") from exc
+    hosts = [h for h in cfg.hosts if h.id != host_id]
+    _save(store, cfg.model_copy(update={"hosts": hosts}))
+
+
+@router.get("/hosts/{host_id}/status")
+def get_host_status(host_id: str, store: ConfigStore = Depends(get_store)) -> dict[str, Any]:
+    cfg = _load(store)
+    try:
+        host = find_host(cfg, host_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"host not found: {host_id}") from exc
+    return probe_host(cfg, host)
 
 
 @router.post("/validate")
@@ -572,6 +662,8 @@ def get_overview(store: ConfigStore = Depends(get_store)) -> dict[str, Any]:
         "dhcp": cfg.dhcp is not None,
         "tftp": cfg.tftp is not None,
         "http": cfg.http is not None,
+        "sftp": cfg.sftp is not None,
+        "host_count": len(cfg.hosts),
         "missing_assets": missing,
         "last_render_time": store.last_render_time(),
         "http_base_url": cfg.network.http_base_url,

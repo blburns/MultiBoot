@@ -8,6 +8,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dhcp">DHCP + PXE</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tftp">TFTP</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-http">HTTP</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sftp">SFTP / FTP</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-menu">Menu</button></li>
 </ul>
 <div class="tab-content card card-outline card-primary">
@@ -28,6 +29,8 @@
         <input class="form-control" name="deploy_http_netboot" value="{{ cfg.deploy.http_netboot if cfg.deploy and cfg.deploy.http_netboot else '' }}" placeholder="/srv/http/netboot"></div>
       <div class="mb-3"><label class="form-label">TFTP root dest</label>
         <input class="form-control" name="deploy_tftp_root" value="{{ cfg.deploy.tftp_root if cfg.deploy and cfg.deploy.tftp_root else '' }}" placeholder="/var/tftp"></div>
+      <div class="mb-3"><label class="form-label">SFTP config dest</label>
+        <input class="form-control" name="deploy_sftp" value="{{ cfg.deploy.sftp if cfg.deploy and cfg.deploy.sftp else '' }}" placeholder="/etc/simple-sftpd/netboot.yaml"></div>
       <button type="submit" class="btn btn-primary">Save general</button>
       <button type="button" class="btn btn-outline-secondary btn-validate">Validate</button>
     </form>
@@ -147,6 +150,50 @@
       <button type="submit" class="btn btn-primary">Save HTTP</button>
     </form>
   </div>
+  <div class="tab-pane fade card-body" id="tab-sftp">
+    <form id="form-sftp" class="mb-ctrl-s">
+      <p class="text-muted">Operator FTP/FTPS into the netboot tree. Not used by PXE firmware. Set the account password on the daemon host.</p>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="sftp-enabled" {% if cfg.sftp %}checked{% endif %}>
+        <label class="form-check-label" for="sftp-enabled">Enable SFTP/FTP block</label>
+      </div>
+      <div id="sftp-fields" {% if not cfg.sftp %}style="display:none"{% endif %}>
+        <div class="row">
+          <div class="col-md-8 mb-3"><label class="form-label">Listen address</label>
+            <input class="form-control" name="listen_address" value="{{ cfg.sftp.listen_address if cfg.sftp else '0.0.0.0' }}"></div>
+          <div class="col-md-4 mb-3"><label class="form-label">Port</label>
+            <input class="form-control" type="number" name="listen_port" value="{{ cfg.sftp.listen_port if cfg.sftp else 21 }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Chroot directory</label>
+          <input class="form-control" name="chroot_directory" value="{{ cfg.sftp.chroot_directory if cfg.sftp else '/srv/http/netboot' }}"></div>
+        <div class="mb-3"><label class="form-label">TFTP root (documented only)</label>
+          <input class="form-control" name="tftp_root" value="{{ cfg.sftp.tftp_root if cfg.sftp and cfg.sftp.tftp_root else '/var/tftp' }}"></div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">Username</label>
+            <input class="form-control" name="username" value="{{ cfg.sftp.username if cfg.sftp else 'netboot' }}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Home directory</label>
+            <input class="form-control" name="home_directory" value="{{ cfg.sftp.home_directory if cfg.sftp and cfg.sftp.home_directory else '' }}" placeholder="defaults to chroot"></div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">Run as user</label>
+            <input class="form-control" name="run_as_user" value="{{ cfg.sftp.run_as_user if cfg.sftp else 'ftp' }}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Run as group</label>
+            <input class="form-control" name="run_as_group" value="{{ cfg.sftp.run_as_group if cfg.sftp else 'ftp' }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Max connections</label>
+          <input class="form-control" type="number" name="max_connections" value="{{ cfg.sftp.max_connections if cfg.sftp else 20 }}"></div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="sftp_require_ssl" {% if cfg.sftp and cfg.sftp.require_ssl %}checked{% endif %}>
+          <label class="form-check-label" for="sftp_require_ssl">Require SSL (FTPS)</label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="sftp_allow_anonymous" {% if cfg.sftp and cfg.sftp.allow_anonymous %}checked{% endif %}>
+          <label class="form-check-label" for="sftp_allow_anonymous">Allow anonymous</label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save SFTP</button>
+    </form>
+  </div>
   <div class="tab-pane fade card-body" id="tab-menu">
     <form id="form-menu" class="mb-ctrl-s">
       <div class="mb-3"><label class="form-label">Title</label>
@@ -170,6 +217,7 @@ function toggleBlock(cb, fields) {
 toggleBlock('dhcp-enabled', 'dhcp-fields');
 toggleBlock('tftp-enabled', 'tftp-fields');
 toggleBlock('http-enabled', 'http-fields');
+toggleBlock('sftp-enabled', 'sftp-fields');
 
 document.querySelectorAll('.btn-validate').forEach(btn => {
   btn.addEventListener('click', async () => {
@@ -187,7 +235,8 @@ document.getElementById('form-general').addEventListener('submit', async e => {
     tftp_json: fd.get('deploy_tftp_json') || null,
     httpd: fd.get('deploy_httpd') || null,
     http_netboot: fd.get('deploy_http_netboot') || null,
-    tftp_root: fd.get('deploy_tftp_root') || null
+    tftp_root: fd.get('deploy_tftp_root') || null,
+    sftp: fd.get('deploy_sftp') || null
   };
   const hasDeploy = Object.values(deploy).some(Boolean);
   const res = await apiFetch('/api/v1/settings/general', {
@@ -279,6 +328,32 @@ document.getElementById('form-http').addEventListener('submit', async e => {
     body: JSON.stringify(body)
   });
   showFlash(res.ok ? 'HTTP saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+
+document.getElementById('form-sftp').addEventListener('submit', async e => {
+  e.preventDefault();
+  let body = null;
+  if (document.getElementById('sftp-enabled').checked) {
+    const fd = new FormData(e.target);
+    body = {
+      listen_address: fd.get('listen_address'),
+      listen_port: parseInt(fd.get('listen_port'), 10),
+      chroot_directory: fd.get('chroot_directory'),
+      tftp_root: fd.get('tftp_root') || null,
+      username: fd.get('username'),
+      home_directory: fd.get('home_directory') || null,
+      run_as_user: fd.get('run_as_user'),
+      run_as_group: fd.get('run_as_group'),
+      max_connections: parseInt(fd.get('max_connections'), 10),
+      require_ssl: document.getElementById('sftp_require_ssl').checked,
+      allow_anonymous: document.getElementById('sftp_allow_anonymous').checked
+    };
+  }
+  const res = await apiFetch('/api/v1/settings/sftp', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  showFlash(res.ok ? 'SFTP saved' : await res.text(), res.ok ? 'success' : 'danger');
 });
 
 document.getElementById('form-menu').addEventListener('submit', async e => {

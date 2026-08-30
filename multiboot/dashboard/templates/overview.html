@@ -39,6 +39,8 @@
       <div class="card-body">
         <p><strong>{{ cfg.menu.title }}</strong> — default <code>{{ cfg.menu.default }}</code>, timeout {{ cfg.menu.timeout_ms }} ms</p>
         <p class="mb-0 text-muted">Last render: {{ last_render }}</p>
+        <p class="mb-0 mt-2"><a href="/fleet">Fleet: {{ hosts|length }} host{{ 's' if hosts|length != 1 else '' }}</a>
+          {% if cfg.sftp %} · SFTP staging on{% endif %}</p>
       </div>
     </div>
     <div class="card">

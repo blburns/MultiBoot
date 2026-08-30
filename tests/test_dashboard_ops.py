@@ -76,6 +76,9 @@ def test_preview_and_validate(client: TestClient) -> None:
     dhcp = client.get("/api/v1/preview/dhcp")
     assert dhcp.status_code == 200
     assert "next_server" in dhcp.text
+    sftp = client.get("/api/v1/preview/sftp")
+    assert sftp.status_code == 200
+    assert "chroot_directory" in sftp.text
     env = client.get("/api/v1/preview/environment/local")
     assert env.status_code == 200
     assert ":local" in env.text
@@ -161,6 +164,53 @@ def test_meta_overview(client: TestClient) -> None:
     ov = client.get("/api/v1/overview")
     assert ov.status_code == 200
     assert ov.json()["entry_count"] >= 1
+    assert ov.json()["host_count"] >= 1
+
+
+def test_hosts_crud(client: TestClient) -> None:
+    hosts = client.get("/api/v1/hosts").json()
+    assert any(h["id"] == "lab" for h in hosts)
+    payload = {
+        "id": "edge",
+        "label": "Edge",
+        "address": "10.0.0.9",
+        "local": True,
+        "daemons": {"dhcp": False, "tftp": True, "http": True, "sftp": False},
+    }
+    r = client.post("/api/v1/hosts", json=payload)
+    assert r.status_code == 201
+    assert client.post("/api/v1/hosts", json=payload).status_code == 400
+    bad = client.post(
+        "/api/v1/hosts",
+        json={"id": "bad", "label": "x", "address": "evil;host", "local": True},
+    )
+    assert bad.status_code == 422
+    st = client.get("/api/v1/hosts/edge/status")
+    assert st.status_code == 200
+    assert st.json()["id"] == "edge"
+    assert st.json()["local"] is True
+    assert client.delete("/api/v1/hosts/edge").status_code == 204
+    assert client.get("/api/v1/hosts/edge/status").status_code == 404
+
+
+def test_sftp_settings_toggle(client: TestClient) -> None:
+    got = client.get("/api/v1/settings/sftp")
+    assert got.status_code == 200
+    assert got.json()["username"] == "netboot"
+    off = client.put("/api/v1/settings/sftp", content="null", headers={"Content-Type": "application/json"})
+    assert off.status_code == 200
+    assert client.get("/api/v1/settings/sftp").json() is None
+    on = client.put(
+        "/api/v1/settings/sftp",
+        json={
+            "listen_address": "0.0.0.0",
+            "listen_port": 21,
+            "chroot_directory": "/srv/http/netboot",
+            "username": "netboot",
+        },
+    )
+    assert on.status_code == 200
+    assert on.json()["sftp"]["chroot_directory"] == "/srv/http/netboot"
 
 
 def test_html_pages(client: TestClient) -> None:
@@ -177,6 +227,7 @@ def test_html_pages(client: TestClient) -> None:
         "/render",
         "/deploy",
         "/status",
+        "/fleet",
     ):
         r = client.get(path)
         assert r.status_code == 200, path

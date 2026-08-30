@@ -7,12 +7,14 @@
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-menu" data-preview="/api/v1/preview/menu.ipxe">menu.ipxe</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-boot" data-preview="/api/v1/preview/boot.ipxe">boot.ipxe</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dhcp" data-preview="/api/v1/preview/dhcp">DHCP YAML</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sftp" data-preview="/api/v1/preview/sftp">SFTP YAML</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-env">Entry</button></li>
 </ul>
 <div class="tab-content card card-outline card-primary">
   <div class="tab-pane fade show active card-body" id="tab-menu"><pre class="mb-preview" id="out-menu">Loading…</pre></div>
   <div class="tab-pane fade card-body" id="tab-boot"><pre class="mb-preview" id="out-boot">Click tab to load</pre></div>
   <div class="tab-pane fade card-body" id="tab-dhcp"><pre class="mb-preview" id="out-dhcp">Click tab to load</pre></div>
+  <div class="tab-pane fade card-body" id="tab-sftp"><pre class="mb-preview" id="out-sftp">Click tab to load</pre></div>
   <div class="tab-pane fade card-body" id="tab-env">
     <div class="input-group mb-2">
       <input class="form-control" id="env-key" placeholder="entry key (e.g. debian12)">
@@ -34,7 +36,8 @@ document.querySelectorAll('[data-preview]').forEach(btn => {
     const map = {
       '/api/v1/preview/menu.ipxe': 'out-menu',
       '/api/v1/preview/boot.ipxe': 'out-boot',
-      '/api/v1/preview/dhcp': 'out-dhcp'
+      '/api/v1/preview/dhcp': 'out-dhcp',
+      '/api/v1/preview/sftp': 'out-sftp'
     };
     const id = map[btn.dataset.preview];
     if (id) loadPreview(btn.dataset.preview, document.getElementById(id));
@@ -43,7 +46,8 @@ document.querySelectorAll('[data-preview]').forEach(btn => {
     const map = {
       '/api/v1/preview/menu.ipxe': 'out-menu',
       '/api/v1/preview/boot.ipxe': 'out-boot',
-      '/api/v1/preview/dhcp': 'out-dhcp'
+      '/api/v1/preview/dhcp': 'out-dhcp',
+      '/api/v1/preview/sftp': 'out-sftp'
     };
     const id = map[btn.dataset.preview];
     if (id) loadPreview(btn.dataset.preview, document.getElementById(id));
