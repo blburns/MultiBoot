@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Assets — MultiBoot{% endblock %}
+{% block header %}Assets{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Referenced files</h3></div>
+      <div class="card-body table-responsive p-0">
+        <table class="table table-striped mb-0">
+          <thead><tr><th>Path</th><th>Status</th><th>Size</th><th></th></tr></thead>
+          <tbody>
+            {% for a in assets %}
+            <tr>
+              <td><code>{{ a.path }}</code></td>
+              <td>
+                {% if a.exists %}
+                <span class="badge bg-success">present</span>
+                {% else %}
+                <span class="badge bg-danger">missing</span>
+                {% endif %}
+              </td>
+              <td>{% if a.size is not none %}{{ a.size }} bytes{% else %}—{% endif %}</td>
+              <td>
+                {% if a.exists %}
+                <button class="btn btn-sm btn-outline-secondary btn-sum" data-path="{{ a.path }}">SHA256</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted">No asset paths referenced in menu entries.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Tree under document_root/netboot</h3></div>
+      <div class="card-body table-responsive p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Path</th><th>Size</th><th></th></tr></thead>
+          <tbody>
+            {% for t in tree %}
+            <tr class="{% if t.referenced %}table-info{% endif %}">
+              <td><code class="{% if t.referenced %}tree-ref{% else %}tree-orphan{% endif %}">{{ t.path }}</code></td>
+              <td>{{ t.size }}</td>
+              <td><button class="btn btn-sm btn-outline-secondary btn-sum" data-path="{{ t.path }}">SHA256</button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-muted">Directory missing or empty. Stage files under document_root/netboot/.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="text-muted mt-2">Blue rows are referenced by the menu. Grey names are extra files on disk. See docs/asset-staging.md.</p>
+<pre class="card card-body mt-2 d-none" id="sum-out"></pre>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.querySelectorAll('.btn-sum').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await apiFetch('/api/v1/assets/checksum?path=' + encodeURIComponent(btn.dataset.path));
+    const out = document.getElementById('sum-out');
+    out.classList.remove('d-none');
+    out.textContent = res.ok ? JSON.stringify(await res.json(), null, 2) : await res.text();
+  });
+});
+</script>
+{% endblock %}

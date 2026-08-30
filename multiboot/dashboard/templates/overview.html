@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Overview — MultiBoot{% endblock %}
+{% block header %}Overview{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-3 col-sm-6">
+    <div class="small-box bg-info">
+      <div class="inner"><h3>{{ entry_count }}</h3><p>Menu entries</p></div>
+      <div class="icon"><i class="fas fa-list"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="small-box {% if missing_assets %}bg-warning{% else %}bg-success{% endif %}">
+      <div class="inner"><h3>{{ missing_assets }}</h3><p>Missing assets</p></div>
+      <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="small-box {% if status.ok %}bg-success{% else %}bg-danger{% endif %}">
+      <div class="inner"><h3>{% if status.ok %}OK{% else %}!{% endif %}</h3><p>Stack health</p></div>
+      <div class="icon"><i class="fas fa-heartbeat"></i></div>
+      <a href="/status" class="small-box-footer">Details <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="small-box bg-secondary">
+      <div class="inner"><h3>{{ history|length }}</h3><p>History snapshots</p></div>
+      <div class="icon"><i class="fas fa-history"></i></div>
+    </div>
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h3 class="card-title">Menu</h3>
+        <button class="btn btn-sm btn-outline-secondary" id="btn-validate">Validate</button>
+      </div>
+      <div class="card-body">
+        <p><strong>{{ cfg.menu.title }}</strong> — default <code>{{ cfg.menu.default }}</code>, timeout {{ cfg.menu.timeout_ms }} ms</p>
+        <p class="mb-0 text-muted">Last render: {{ last_render }}</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Environment readiness</h3></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>ID</th><th>Type</th><th>Assets</th></tr></thead>
+          <tbody>
+          {% for e in entries %}
+            {% if e.type != 'gap' %}
+            <tr>
+              <td><code>{{ e.id }}</code>{% if e.id == cfg.menu.default %} <i class="fas fa-star text-warning"></i>{% endif %}</td>
+              <td>{{ e.type }}</td>
+              <td>
+                {% if e.type in ['linux','wimboot','memdisk_iso'] %}
+                  {% set miss = [] %}
+                  {% if e.kernel and e.kernel in missing_set %}{% set _ = miss.append('kernel') %}{% endif %}
+                  {% if e.initrd and e.initrd in missing_set %}{% set _ = miss.append('initrd') %}{% endif %}
+                  {% if e.bootwim and e.bootwim in missing_set %}{% set _ = miss.append('wim') %}{% endif %}
+                  {% if e.iso and e.iso in missing_set %}{% set _ = miss.append('iso') %}{% endif %}
+                  {% if miss %}<span class="badge bg-danger">{{ miss|join(', ') }} missing</span>
+                  {% else %}<span class="badge bg-success">ok / n/a</span>{% endif %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Health checks</h3></div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          {% for c in status.checks %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ c.name }}</span>
+            <span>{% if c.ok %}<span class="badge bg-success">ok</span>{% else %}<span class="badge bg-danger">fail</span>{% endif %}
+            <small class="text-muted ms-2">{{ c.detail }}</small></span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Recent history</h3></div>
+      <div class="card-body">
+        {% if history %}
+        <ul class="list-unstyled mb-0">
+          {% for h in history %}
+          <li class="mb-1"><code>{{ h.id }}</code>
+            <button class="btn btn-xs btn-outline-secondary btn-restore" data-id="{{ h.id }}">Restore</button>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">No snapshots yet. Saves create history automatically.</p>
+        {% endif %}
+      </div>
+    </div>
+    <p class="text-muted"><small>Config: <code>{{ config_path }}</code><br>Dist: <code>{{ dist_path }}</code></small></p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById('btn-validate').addEventListener('click', async () => {
+  const res = await apiFetch('/api/v1/validate', { method: 'POST' });
+  const data = await res.json();
+  showFlash(data.ok ? 'Config is valid' : (data.error || 'invalid'), data.ok ? 'success' : 'danger');
+});
+document.querySelectorAll('.btn-restore').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!confirm('Restore snapshot ' + btn.dataset.id + '?')) return;
+    const res = await apiFetch('/api/v1/history/' + encodeURIComponent(btn.dataset.id) + '/restore', { method: 'POST' });
+    if (res.ok) location.reload();
+    else showFlash(await res.text(), 'danger');
+  });
+});
+</script>
+{% endblock %}

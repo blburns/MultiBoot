@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Boot environments — MultiBoot{% endblock %}
+{% block header %}Boot environments{% endblock %}
+{% block extra_head %}
+<script src="/static/sortable.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+  <a href="/environments/new" class="btn btn-primary"><i class="fas fa-plus"></i> New</a>
+  <div class="dropdown">
+    <button class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">From template</button>
+    <ul class="dropdown-menu">
+      {% for t in templates %}
+      <li><a class="dropdown-item" href="/environments/new?template={{ t.id }}">{{ t.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <input class="form-control" style="max-width:220px" id="filter" placeholder="Filter…">
+  <button class="btn btn-outline-danger" id="btn-bulk-delete">Delete selected</button>
+</div>
+<div class="card">
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover mb-0" id="env-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th></th>
+          <th>#</th>
+          <th>Key</th>
+          <th>Type</th>
+          <th>Label</th>
+          <th>On</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="env-tbody">
+        {% for e in entries %}
+        <tr data-key="{{ e.key }}" data-label="{{ e.label }}" data-type="{{ e.type }}">
+          <td class="text-muted handle" style="cursor:grab"><i class="fas fa-grip-vertical"></i></td>
+          <td><input type="checkbox" class="form-check-input bulk-cb" value="{{ e.key }}"></td>
+          <td>{{ e.index }}</td>
+          <td><code>{{ e.key }}</code>
+            {% if e.id == default %}<i class="fas fa-star text-warning" title="default"></i>{% endif %}
+          </td>
+          <td><span class="badge bg-secondary">{{ e.type }}</span></td>
+          <td>{{ e.label }}</td>
+          <td>
+            {% if e.type != 'gap' %}
+            <input type="checkbox" class="form-check-input tog-en" data-key="{{ e.key }}" {% if e.enabled is not defined or e.enabled %}checked{% endif %}>
+            {% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="/environments/{{ e.key }}" class="btn btn-sm btn-outline-primary">Edit</a>
+            <button type="button" class="btn btn-sm btn-outline-secondary btn-clone" data-key="{{ e.key }}">Clone</button>
+            {% if e.type != 'gap' %}
+            <button type="button" class="btn btn-sm btn-outline-warning btn-default" data-id="{{ e.id }}">Default</button>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-outline-danger btn-delete-env" data-key="{{ e.key }}">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const tbody = document.getElementById('env-tbody');
+if (window.Sortable) {
+  Sortable.create(tbody, {
+    handle: '.handle',
+    animation: 150,
+    onEnd: async () => {
+      const ids = [...tbody.querySelectorAll('tr')].map(r => r.dataset.key);
+      const res = await apiFetch('/api/v1/environments/order', {
+        method: 'PUT', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ ids })
+      });
+      if (res.ok) location.reload();
+      else showFlash(await res.text(), 'danger');
+    }
+  });
+}
+document.getElementById('filter').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  tbody.querySelectorAll('tr').forEach(r => {
+    const hay = (r.dataset.label + ' ' + r.dataset.type + ' ' + r.dataset.key).toLowerCase();
+    r.style.display = hay.includes(q) ? '' : 'none';
+  });
+});
+document.querySelectorAll('.btn-delete-env').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!confirm('Delete ' + btn.dataset.key + '?')) return;
+    const res = await apiFetch('/api/v1/environments/' + encodeURIComponent(btn.dataset.key), { method: 'DELETE' });
+    if (res.ok) location.reload(); else showFlash(await res.text(), 'danger');
+  });
+});
+document.querySelectorAll('.btn-clone').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await apiFetch('/api/v1/environments/' + encodeURIComponent(btn.dataset.key) + '/clone', { method: 'POST' });
+    if (res.ok) location.reload(); else showFlash(await res.text(), 'danger');
+  });
+});
+document.querySelectorAll('.btn-default').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await apiFetch('/api/v1/settings/menu/default', {
+      method: 'PUT', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ default: btn.dataset.id })
+    });
+    if (res.ok) location.reload(); else showFlash(await res.text(), 'danger');
+  });
+});
+document.querySelectorAll('.tog-en').forEach(cb => {
+  cb.addEventListener('change', async () => {
+    const res = await apiFetch('/api/v1/environments/' + encodeURIComponent(cb.dataset.key), {
+      method: 'PATCH', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ enabled: cb.checked })
+    });
+    if (!res.ok) { showFlash(await res.text(), 'danger'); cb.checked = !cb.checked; }
+  });
+});
+document.getElementById('btn-bulk-delete').addEventListener('click', async () => {
+  const ids = [...document.querySelectorAll('.bulk-cb:checked')].map(c => c.value);
+  if (!ids.length) return;
+  if (!confirm('Delete ' + ids.length + ' entries?')) return;
+  const res = await apiFetch('/api/v1/environments/bulk-delete', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ ids })
+  });
+  if (res.ok) location.reload(); else showFlash(await res.text(), 'danger');
+});
+</script>
+{% endblock %}

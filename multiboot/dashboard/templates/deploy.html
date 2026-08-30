@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Deploy — MultiBoot{% endblock %}
+{% block header %}Deploy{% endblock %}
+{% block content %}
+{% if not enabled %}
+<div class="alert alert-warning">Copy deploy is disabled. Set <code>MULTIBOOT_ALLOW_DEPLOY=1</code> and configure destinations on the Settings → General tab (or a <code>multiboot.deploy.yaml</code> sidecar).</div>
+{% endif %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between">
+    <h3 class="card-title">Copy plan</h3>
+    <div>
+      <button class="btn btn-sm btn-outline-secondary" id="btn-dry">Refresh dry-run</button>
+      <button class="btn btn-sm btn-success" id="btn-apply" {% if not enabled %}disabled{% endif %}>Apply copy</button>
+    </div>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table mb-0" id="ops-table">
+      <thead><tr><th>Kind</th><th>Source</th><th>Destination</th><th>Src exists</th></tr></thead>
+      <tbody>
+        {% for op in ops %}
+        <tr>
+          <td><span class="badge bg-secondary">{{ op.kind }}</span></td>
+          <td><code>{{ op.src }}</code></td>
+          <td><code>{{ op.dest }}</code></td>
+          <td>{% if op.src_exists %}<span class="badge bg-success">yes</span>{% else %}<span class="badge bg-danger">missing — render first</span>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-muted">No deploy paths configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3 class="card-title">After copy — restart daemons yourself</h3></div>
+  <div class="card-body">
+    <p>MultiBoot never restarts daemons. Typical commands:</p>
+    <pre class="mb-preview">sudo systemctl restart simple-dhcpd-netboot
+sudo systemctl restart simple-tftpd-netboot
+sudo systemctl restart simple-httpd-netboot</pre>
+  </div>
+</div>
+<pre class="card card-body mt-3 d-none" id="deploy-out"></pre>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById('btn-dry').addEventListener('click', async () => {
+  const res = await apiFetch('/api/v1/deploy/dry-run', { method: 'POST' });
+  const data = await res.json();
+  const out = document.getElementById('deploy-out');
+  out.classList.remove('d-none');
+  out.textContent = JSON.stringify(data, null, 2);
+});
+document.getElementById('btn-apply').addEventListener('click', async () => {
+  if (!confirm('Copy rendered dist/ files to the configured destinations?')) return;
+  const res = await apiFetch('/api/v1/deploy', { method: 'POST' });
+  const out = document.getElementById('deploy-out');
+  out.classList.remove('d-none');
+  out.textContent = await res.text();
+  showFlash(res.ok ? 'Deploy finished' : 'Deploy blocked or failed', res.ok ? 'success' : 'danger');
+});
+</script>
+{% endblock %}

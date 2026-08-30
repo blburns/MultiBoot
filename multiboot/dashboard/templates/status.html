@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Status — MultiBoot{% endblock %}
+{% block header %}Status{% endblock %}
+{% block content %}
+<div class="mb-2">
+  <button class="btn btn-outline-secondary" id="btn-refresh">Refresh</button>
+  <span class="ms-2">{% if status.ok %}<span class="badge bg-success">stack ok</span>{% else %}<span class="badge bg-danger">attention</span>{% endif %}</span>
+</div>
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+      <tbody>
+        {% for c in status.checks %}
+        <tr>
+          <td><code>{{ c.name }}</code></td>
+          <td>{% if c.ok %}<span class="badge bg-success">ok</span>{% else %}<span class="badge bg-danger">fail</span>{% endif %}</td>
+          <td>{{ c.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-muted mt-2">HTTP menu is a HEAD to <code>http_base_url/boot.ipxe</code>. systemd unit checks are skipped if <code>systemctl</code> is not on PATH.</p>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById('btn-refresh').addEventListener('click', () => location.reload());
+</script>
+{% endblock %}

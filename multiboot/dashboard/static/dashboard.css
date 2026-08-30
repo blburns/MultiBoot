@@ -1,0 +1,20 @@
+.handle { cursor: grab; }
+.mb-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85rem;
+  min-height: 28rem;
+  white-space: pre;
+}
+.mb-preview {
+  max-height: 70vh;
+  overflow: auto;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 1rem;
+  border-radius: 0.25rem;
+}
+body.dark-mode .main-header { background: #343a40; }
+body.dark-mode .content-wrapper { background: #454d55; color: #f8f9fa; }
+.CodeMirror { height: 28rem; border: 1px solid #ced4da; font-size: 0.85rem; }
+.tree-ref { color: #0d6efd; }
+.tree-orphan { color: #6c757d; }

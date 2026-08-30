@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}YAML — MultiBoot{% endblock %}
+{% block header %}YAML editor{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="/static/codemirror/codemirror.css">
+{% endblock %}
+{% block content %}
+<div class="mb-2 d-flex flex-wrap gap-2">
+  <button class="btn btn-primary" id="btn-save">Save</button>
+  <button class="btn btn-outline-secondary" id="btn-validate">Validate</button>
+  <a class="btn btn-outline-secondary" href="/api/v1/config/export">Export</a>
+  <label class="btn btn-outline-secondary mb-0">
+    Import <input type="file" id="import-file" accept=".yaml,.yml,.json" hidden>
+  </label>
+  <button class="btn btn-outline-secondary" id="btn-reload">Reload</button>
+</div>
+<div class="row">
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">multiboot.yaml</h3></div>
+      <div class="card-body p-0">
+        <textarea id="yaml-editor" class="mb-code form-control">{{ yaml_text }}</textarea>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Last backup</h3></div>
+      <div class="card-body p-0">
+        <pre class="mb-preview mb-0" style="max-height:20rem">{% if backup_text %}{{ backup_text }}{% else %}No .bak yet{% endif %}</pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">History</h3></div>
+      <div class="card-body">
+        {% if history %}
+        <ul class="list-unstyled mb-0">
+          {% for h in history %}
+          <li class="mb-1"><code>{{ h.id }}</code>
+            <button class="btn btn-sm btn-outline-secondary btn-restore" data-id="{{ h.id }}">Restore</button>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">Saves create snapshots automatically.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="/static/codemirror/codemirror.min.js"></script>
+<script src="/static/codemirror/yaml.js"></script>
+<script>
+let cm = null;
+const ta = document.getElementById('yaml-editor');
+if (window.CodeMirror) {
+  cm = CodeMirror.fromTextArea(ta, { mode: 'yaml', lineNumbers: true, indentUnit: 2 });
+}
+function yamlText() { return cm ? cm.getValue() : ta.value; }
+function setYaml(t) { if (cm) cm.setValue(t); else ta.value = t; }
+
+document.getElementById('btn-save').addEventListener('click', async () => {
+  const res = await apiFetch('/api/v1/config/yaml', {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ yaml: yamlText() })
+  });
+  if (res.ok) { showFlash('Saved', 'success'); location.reload(); }
+  else showFlash(await res.text(), 'danger');
+});
+document.getElementById('btn-validate').addEventListener('click', async () => {
+  const res = await apiFetch('/api/v1/validate', { method: 'POST' });
+  const data = await res.json();
+  showFlash(data.ok ? 'Config is valid' : (data.error || 'invalid'), data.ok ? 'success' : 'danger');
+});
+document.getElementById('btn-reload').addEventListener('click', async () => {
+  const res = await apiFetch('/api/v1/config/yaml');
+  setYaml(await res.text());
+});
+document.getElementById('import-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!confirm('Replace current config with ' + file.name + '?')) return;
+  const res = await apiFetch('/api/v1/config/import?replace=true', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/yaml'},
+    body: await file.text()
+  });
+  if (res.ok) { showFlash('Imported', 'success'); location.reload(); }
+  else showFlash(await res.text(), 'danger');
+});
+document.querySelectorAll('.btn-restore').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!confirm('Restore snapshot ' + btn.dataset.id + '?')) return;
+    const res = await apiFetch('/api/v1/history/' + encodeURIComponent(btn.dataset.id) + '/restore', { method: 'POST' });
+    if (res.ok) location.reload();
+    else showFlash(await res.text(), 'danger');
+  });
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    document.getElementById('btn-save').click();
+  }
+});
+</script>
+{% endblock %}

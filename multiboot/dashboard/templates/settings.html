@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block title %}Settings — MultiBoot{% endblock %}
+{% block header %}Settings{% endblock %}
+{% block content %}
+<ul class="nav nav-tabs" id="settings-tabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-general">General</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-network">Network</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dhcp">DHCP + PXE</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tftp">TFTP</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-http">HTTP</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-menu">Menu</button></li>
+</ul>
+<div class="tab-content card card-outline card-primary">
+  <div class="tab-pane fade show active card-body" id="tab-general">
+    <form id="form-general" class="mb-ctrl-s">
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="tftp_chain_boot" {% if cfg.tftp_chain_boot %}checked{% endif %}>
+        <label class="form-check-label" for="tftp_chain_boot">Emit TFTP <code>boot.ipxe</code> that chains to HTTP</label>
+      </div>
+      <p class="text-muted">Optional copy destinations for Deploy (also gated by <code>MULTIBOOT_ALLOW_DEPLOY=1</code>).</p>
+      <div class="mb-3"><label class="form-label">DHCP config dest</label>
+        <input class="form-control" name="deploy_dhcp" value="{{ cfg.deploy.dhcp if cfg.deploy and cfg.deploy.dhcp else '' }}" placeholder="/etc/simple-dhcpd/netboot.yaml"></div>
+      <div class="mb-3"><label class="form-label">TFTP JSON dest</label>
+        <input class="form-control" name="deploy_tftp_json" value="{{ cfg.deploy.tftp_json if cfg.deploy and cfg.deploy.tftp_json else '' }}" placeholder="/etc/simple-tftpd/netboot.json"></div>
+      <div class="mb-3"><label class="form-label">HTTPD config dest</label>
+        <input class="form-control" name="deploy_httpd" value="{{ cfg.deploy.httpd if cfg.deploy and cfg.deploy.httpd else '' }}" placeholder="/etc/simple-httpd/netboot.yaml"></div>
+      <div class="mb-3"><label class="form-label">HTTP netboot tree dest</label>
+        <input class="form-control" name="deploy_http_netboot" value="{{ cfg.deploy.http_netboot if cfg.deploy and cfg.deploy.http_netboot else '' }}" placeholder="/srv/http/netboot"></div>
+      <div class="mb-3"><label class="form-label">TFTP root dest</label>
+        <input class="form-control" name="deploy_tftp_root" value="{{ cfg.deploy.tftp_root if cfg.deploy and cfg.deploy.tftp_root else '' }}" placeholder="/var/tftp"></div>
+      <button type="submit" class="btn btn-primary">Save general</button>
+      <button type="button" class="btn btn-outline-secondary btn-validate">Validate</button>
+    </form>
+  </div>
+  <div class="tab-pane fade card-body" id="tab-network">
+    <form id="form-network" class="mb-ctrl-s">
+      <div class="mb-3">
+        <label class="form-label">HTTP base URL</label>
+        <input class="form-control" name="http_base_url" value="{{ cfg.network.http_base_url }}" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Save network</button>
+    </form>
+  </div>
+  <div class="tab-pane fade card-body" id="tab-dhcp">
+    <form id="form-dhcp" class="mb-ctrl-s">
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="dhcp-enabled" {% if cfg.dhcp %}checked{% endif %}>
+        <label class="form-check-label" for="dhcp-enabled">Enable DHCP block</label>
+      </div>
+      <div id="dhcp-fields" {% if not cfg.dhcp %}style="display:none"{% endif %}>
+        <div class="mb-3"><label class="form-label">Subnet name</label>
+          <input class="form-control" name="subnet_name" value="{{ cfg.dhcp.subnet_name if cfg.dhcp else 'netboot-lab' }}"></div>
+        <div class="mb-3"><label class="form-label">Network (CIDR)</label>
+          <input class="form-control" name="network" value="{{ cfg.dhcp.network if cfg.dhcp else '192.168.50.0/24' }}"></div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">Range start</label>
+            <input class="form-control" name="range_start" value="{{ cfg.dhcp.range_start if cfg.dhcp else '192.168.50.100' }}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Range end</label>
+            <input class="form-control" name="range_end" value="{{ cfg.dhcp.range_end if cfg.dhcp else '192.168.50.200' }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Gateway</label>
+          <input class="form-control" name="gateway" value="{{ cfg.dhcp.gateway if cfg.dhcp else '192.168.50.1' }}"></div>
+        <div class="mb-3"><label class="form-label">DNS servers (comma-separated)</label>
+          <input class="form-control" name="dns_servers" value="{% if cfg.dhcp %}{{ cfg.dhcp.dns_servers | join(', ') }}{% else %}192.168.50.1, 8.8.8.8{% endif %}"></div>
+        <div class="mb-3"><label class="form-label">Domain name</label>
+          <input class="form-control" name="domain_name" value="{{ cfg.dhcp.domain_name if cfg.dhcp else 'netboot.local' }}"></div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">Lease time (s)</label>
+            <input class="form-control" type="number" name="lease_time" value="{{ cfg.dhcp.lease_time if cfg.dhcp else 86400 }}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Max lease time (s)</label>
+            <input class="form-control" type="number" name="max_lease_time" value="{{ cfg.dhcp.max_lease_time if cfg.dhcp else 172800 }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Listen addresses (comma-separated)</label>
+          <input class="form-control" name="listen_addresses" value="{% if cfg.dhcp %}{{ cfg.dhcp.listen_addresses | join(', ') }}{% else %}0.0.0.0:67{% endif %}"></div>
+        <div class="mb-3"><label class="form-label">PXE next server</label>
+          <input class="form-control" name="pxe_next_server" value="{{ cfg.dhcp.pxe.next_server if cfg.dhcp and cfg.dhcp.pxe else '192.168.50.10' }}"></div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">BIOS bootfile</label>
+            <input class="form-control" name="bootfile_bios" value="{{ cfg.dhcp.pxe.bootfile_bios if cfg.dhcp and cfg.dhcp.pxe else 'undionly.kpxe' }}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">UEFI bootfile</label>
+            <input class="form-control" name="bootfile_uefi" value="{{ cfg.dhcp.pxe.bootfile_uefi if cfg.dhcp and cfg.dhcp.pxe else 'ipxe.efi' }}"></div>
+        </div>
+        {% if cfg.dhcp and cfg.dhcp.pxe and cfg.dhcp.pxe.arch_rules %}
+        <p class="text-muted mb-1">Architecture rules (derived from BIOS/UEFI bootfiles on save)</p>
+        <table class="table table-sm">
+          <thead><tr><th>Name</th><th>Option</th><th>Value</th><th>Bootfile</th></tr></thead>
+          <tbody>
+            {% for r in cfg.dhcp.pxe.arch_rules %}
+            <tr><td>{{ r.name }}</td><td>{{ r.match.option }}</td><td>{{ r.match.value }}</td><td><code>{{ r.bootfile }}</code></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary">Save DHCP</button>
+    </form>
+  </div>
+  <div class="tab-pane fade card-body" id="tab-tftp">
+    <form id="form-tftp" class="mb-ctrl-s">
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="tftp-enabled" {% if cfg.tftp %}checked{% endif %}>
+        <label class="form-check-label" for="tftp-enabled">Enable TFTP block</label>
+      </div>
+      <div id="tftp-fields" {% if not cfg.tftp %}style="display:none"{% endif %}>
+        <div class="mb-3"><label class="form-label">Root directory</label>
+          <input class="form-control" name="root_directory" value="{{ cfg.tftp.root_directory if cfg.tftp else '/var/tftp' }}"></div>
+        <div class="row">
+          <div class="col-md-8 mb-3"><label class="form-label">Listen address</label>
+            <input class="form-control" name="listen_address" value="{{ cfg.tftp.listen_address if cfg.tftp else '0.0.0.0' }}"></div>
+          <div class="col-md-4 mb-3"><label class="form-label">Port</label>
+            <input class="form-control" type="number" name="listen_port" value="{{ cfg.tftp.listen_port if cfg.tftp else 69 }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Max file size (bytes)</label>
+          <input class="form-control" type="number" name="max_file_size" value="{{ cfg.tftp.max_file_size if cfg.tftp else 33554432 }}"></div>
+        <div class="mb-3"><label class="form-label">Allowed extensions (comma-separated)</label>
+          <input class="form-control" name="allowed_extensions" value="{% if cfg.tftp %}{{ cfg.tftp.allowed_extensions | join(', ') }}{% else %}kpxe, efi, pxe, ipxe, 0{% endif %}"></div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="ipv6_enabled" {% if cfg.tftp and cfg.tftp.ipv6_enabled %}checked{% endif %}>
+          <label class="form-check-label" for="ipv6_enabled">IPv6 enabled</label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save TFTP</button>
+    </form>
+  </div>
+  <div class="tab-pane fade card-body" id="tab-http">
+    <form id="form-http" class="mb-ctrl-s">
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="http-enabled" {% if cfg.http %}checked{% endif %}>
+        <label class="form-check-label" for="http-enabled">Enable HTTP block</label>
+      </div>
+      <div id="http-fields" {% if not cfg.http %}style="display:none"{% endif %}>
+        <div class="mb-3"><label class="form-label">Document root</label>
+          <input class="form-control" name="document_root" value="{{ cfg.http.document_root if cfg.http else '/srv/http' }}"></div>
+        <div class="mb-3"><label class="form-label">Listen (comma-separated)</label>
+          <input class="form-control" name="listen" value="{% if cfg.http %}{{ cfg.http.listen | join(', ') }}{% else %}0.0.0.0:80{% endif %}"></div>
+        <div class="mb-3"><label class="form-label">Index files (comma-separated)</label>
+          <input class="form-control" name="index_files" value="{% if cfg.http %}{{ cfg.http.index_files | join(', ') }}{% endif %}"></div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="range_requests" id="range_requests" {% if not cfg.http or cfg.http.range_requests %}checked{% endif %}>
+          <label class="form-check-label" for="range_requests">HTTP Range requests</label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="directory_listing" {% if cfg.http and cfg.http.directory_listing %}checked{% endif %}>
+          <label class="form-check-label" for="directory_listing">Directory listing</label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save HTTP</button>
+    </form>
+  </div>
+  <div class="tab-pane fade card-body" id="tab-menu">
+    <form id="form-menu" class="mb-ctrl-s">
+      <div class="mb-3"><label class="form-label">Title</label>
+        <input class="form-control" name="title" value="{{ cfg.menu.title }}"></div>
+      <div class="mb-3"><label class="form-label">Timeout (ms)</label>
+        <input class="form-control" type="number" name="timeout_ms" value="{{ cfg.menu.timeout_ms }}"></div>
+      <div class="mb-3"><label class="form-label">Default entry ID</label>
+        <input class="form-control" name="default" value="{{ cfg.menu.default }}"></div>
+      <button type="submit" class="btn btn-primary">Save menu</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+function toggleBlock(cb, fields) {
+  document.getElementById(cb).addEventListener('change', e => {
+    document.getElementById(fields).style.display = e.target.checked ? '' : 'none';
+  });
+}
+toggleBlock('dhcp-enabled', 'dhcp-fields');
+toggleBlock('tftp-enabled', 'tftp-fields');
+toggleBlock('http-enabled', 'http-fields');
+
+document.querySelectorAll('.btn-validate').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await apiFetch('/api/v1/validate', { method: 'POST' });
+    const data = await res.json();
+    showFlash(data.ok ? 'Config is valid' : (data.error || 'invalid'), data.ok ? 'success' : 'danger');
+  });
+});
+
+document.getElementById('form-general').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const deploy = {
+    dhcp: fd.get('deploy_dhcp') || null,
+    tftp_json: fd.get('deploy_tftp_json') || null,
+    httpd: fd.get('deploy_httpd') || null,
+    http_netboot: fd.get('deploy_http_netboot') || null,
+    tftp_root: fd.get('deploy_tftp_root') || null
+  };
+  const hasDeploy = Object.values(deploy).some(Boolean);
+  const res = await apiFetch('/api/v1/settings/general', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      tftp_chain_boot: document.getElementById('tftp_chain_boot').checked,
+      deploy: hasDeploy ? deploy : null
+    })
+  });
+  showFlash(res.ok ? 'General saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+
+document.getElementById('form-network').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await apiFetch('/api/v1/settings/network', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ http_base_url: fd.get('http_base_url') })
+  });
+  showFlash(res.ok ? 'Network saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+
+document.getElementById('form-dhcp').addEventListener('submit', async e => {
+  e.preventDefault();
+  let body = null;
+  if (document.getElementById('dhcp-enabled').checked) {
+    const fd = new FormData(e.target);
+    body = {
+      subnet_name: fd.get('subnet_name'),
+      network: fd.get('network'),
+      range_start: fd.get('range_start'),
+      range_end: fd.get('range_end'),
+      gateway: fd.get('gateway'),
+      dns_servers: fd.get('dns_servers').split(',').map(s => s.trim()).filter(Boolean),
+      domain_name: fd.get('domain_name'),
+      lease_time: parseInt(fd.get('lease_time'), 10),
+      max_lease_time: parseInt(fd.get('max_lease_time'), 10),
+      listen_addresses: fd.get('listen_addresses').split(',').map(s => s.trim()).filter(Boolean),
+      pxe: {
+        next_server: fd.get('pxe_next_server'),
+        bootfile_bios: fd.get('bootfile_bios'),
+        bootfile_uefi: fd.get('bootfile_uefi')
+      }
+    };
+  }
+  const res = await apiFetch('/api/v1/settings/dhcp', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  showFlash(res.ok ? 'DHCP saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+
+document.getElementById('form-tftp').addEventListener('submit', async e => {
+  e.preventDefault();
+  let body = null;
+  if (document.getElementById('tftp-enabled').checked) {
+    const fd = new FormData(e.target);
+    body = {
+      root_directory: fd.get('root_directory'),
+      listen_address: fd.get('listen_address'),
+      listen_port: parseInt(fd.get('listen_port'), 10),
+      ipv6_enabled: document.getElementById('ipv6_enabled').checked,
+      max_file_size: parseInt(fd.get('max_file_size'), 10),
+      allowed_extensions: fd.get('allowed_extensions').split(',').map(s => s.trim()).filter(Boolean)
+    };
+  }
+  const res = await apiFetch('/api/v1/settings/tftp', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  showFlash(res.ok ? 'TFTP saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+
+document.getElementById('form-http').addEventListener('submit', async e => {
+  e.preventDefault();
+  let body = null;
+  if (document.getElementById('http-enabled').checked) {
+    const fd = new FormData(e.target);
+    body = {
+      document_root: fd.get('document_root'),
+      listen: fd.get('listen').split(',').map(s => s.trim()).filter(Boolean),
+      directory_listing: document.getElementById('directory_listing').checked,
+      range_requests: document.getElementById('range_requests').checked,
+      index_files: (fd.get('index_files') || '').split(',').map(s => s.trim()).filter(Boolean)
+    };
+  }
+  const res = await apiFetch('/api/v1/settings/http', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  showFlash(res.ok ? 'HTTP saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+
+document.getElementById('form-menu').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await apiFetch('/api/v1/settings/menu', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      title: fd.get('title'),
+      timeout_ms: parseInt(fd.get('timeout_ms'), 10),
+      default: fd.get('default')
+    })
+  });
+  showFlash(res.ok ? 'Menu saved' : await res.text(), res.ok ? 'success' : 'danger');
+});
+</script>
+{% endblock %}

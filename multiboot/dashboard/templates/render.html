@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Render — MultiBoot{% endblock %}
+{% block header %}Render{% endblock %}
+{% block content %}
+<div class="card card-primary card-outline">
+  <div class="card-body">
+    <p>Validate <code>multiboot.yaml</code> and write daemon configs to <code>{{ dist_path }}</code>.</p>
+    <p class="text-muted">Last render: {{ last_render }}</p>
+    <button type="button" class="btn btn-success btn-lg" id="btn-render"><i class="fas fa-play"></i> Render now</button>
+  </div>
+</div>
+<pre class="card card-body mt-3 d-none" id="render-output" style="max-height: 400px; overflow: auto;"></pre>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById('btn-render').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-render');
+  btn.disabled = true;
+  const res = await apiFetch('/api/v1/render', { method: 'POST' });
+  const out = document.getElementById('render-output');
+  out.classList.remove('d-none');
+  if (res.ok) {
+    const data = await res.json();
+    out.textContent = JSON.stringify(data, null, 2);
+    showFlash('Render complete', 'success');
+  } else {
+    out.textContent = await res.text();
+    showFlash('Render failed', 'danger');
+  }
+  btn.disabled = false;
+});
+</script>
+{% endblock %}

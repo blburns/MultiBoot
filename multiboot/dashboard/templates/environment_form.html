@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{% if entry %}Edit{% else %}New{% endif %} environment — MultiBoot{% endblock %}
+{% block header %}{% if entry %}Edit environment{% else %}New environment{% endif %}{% endblock %}
+{% block content %}
+<form id="env-form" class="card card-primary card-outline mb-ctrl-s">
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="type" name="type" {% if entry %}disabled{% endif %}>
+        <option value="linux">linux</option>
+        <option value="wimboot">wimboot</option>
+        <option value="memdisk_iso">memdisk_iso</option>
+        <option value="chain">chain</option>
+        <option value="echo">echo</option>
+        <option value="local">local</option>
+        <option value="shell">shell</option>
+        <option value="reboot">reboot</option>
+        <option value="gap">gap</option>
+      </select>
+    </div>
+    <div class="mb-3 field" data-types="linux,wimboot,memdisk_iso,chain,echo,local,shell,reboot">
+      <label class="form-label">ID</label>
+      <input class="form-control" id="id" name="id" pattern="[a-zA-Z0-9_-]+">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Label</label>
+      <input class="form-control" id="label" name="label" required>
+    </div>
+    <div class="mb-3 field" data-types="linux">
+      <label class="form-label">Kernel path</label>
+      <input class="form-control" id="kernel" name="kernel" placeholder="assets/debian/vmlinuz">
+    </div>
+    <div class="mb-3 field" data-types="linux">
+      <label class="form-label">Initrd path</label>
+      <input class="form-control" id="initrd" name="initrd" placeholder="assets/debian/initrd.gz">
+    </div>
+    <div class="mb-3 field" data-types="linux">
+      <label class="form-label">Kernel cmdline</label>
+      <textarea class="form-control" id="cmdline" name="cmdline" rows="2"></textarea>
+    </div>
+    <div class="mb-3 field" data-types="wimboot">
+      <label class="form-label">wimboot path</label>
+      <input class="form-control" id="wimboot" name="wimboot" value="assets/winpe/wimboot">
+    </div>
+    <div class="mb-3 field" data-types="wimboot">
+      <label class="form-label">BCD</label>
+      <input class="form-control" id="bcd" name="bcd" value="assets/winpe/BCD">
+    </div>
+    <div class="mb-3 field" data-types="wimboot">
+      <label class="form-label">boot.sdi</label>
+      <input class="form-control" id="bootsdi" name="bootsdi" value="assets/winpe/boot.sdi">
+    </div>
+    <div class="mb-3 field" data-types="wimboot">
+      <label class="form-label">boot.wim</label>
+      <input class="form-control" id="bootwim" name="bootwim" value="assets/winpe/boot.wim">
+    </div>
+    <div class="mb-3 field" data-types="memdisk_iso">
+      <label class="form-label">memdisk path</label>
+      <input class="form-control" id="memdisk" name="memdisk" value="isos/memdisk">
+    </div>
+    <div class="mb-3 field" data-types="memdisk_iso">
+      <label class="form-label">ISO path</label>
+      <input class="form-control" id="iso" name="iso" placeholder="isos/tools/example.iso">
+    </div>
+    <div class="mb-3 field" data-types="chain">
+      <label class="form-label">Chain URL</label>
+      <input class="form-control" id="url" name="url" placeholder="https://boot.netboot.xyz">
+    </div>
+    <div class="mb-3 field" data-types="echo">
+      <label class="form-label">Message</label>
+      <input class="form-control" id="message" name="message">
+    </div>
+    <div class="mb-3 field" data-types="linux" id="unattended-hint-wrap">
+      <a href="/unattended" class="small" id="unattended-link">Edit unattended files</a>
+    </div>
+    <div class="form-check mb-3 field" data-types="linux,wimboot,memdisk_iso,chain,echo,local,shell,reboot">
+      <input class="form-check-input" type="checkbox" id="enabled" checked>
+      <label class="form-check-label" for="enabled">Enabled in iPXE menu</label>
+    </div>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="save-and-render">
+      <label class="form-check-label" for="save-and-render">Save and render</label>
+    </div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="/environments" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const existing = {{ entry_json | safe }};
+const editKey = {{ key_json | safe }};
+
+function toggleFields() {
+  const t = document.getElementById('type').value;
+  document.querySelectorAll('.field').forEach(el => {
+    const types = el.dataset.types.split(',');
+    el.style.display = types.includes(t) ? '' : 'none';
+  });
+  document.getElementById('id').closest('.field').style.display =
+    (t === 'gap') ? 'none' : '';
+}
+
+function fillForm(e) {
+  if (!e) return;
+  document.getElementById('type').value = e.type;
+  if (e.id) document.getElementById('id').value = e.id;
+  document.getElementById('label').value = e.label || '';
+  if (e.enabled === false) document.getElementById('enabled').checked = false;
+  ['kernel','initrd','cmdline','wimboot','bcd','bootsdi','bootwim','memdisk','iso','url','message'].forEach(f => {
+    const el = document.getElementById(f);
+    if (el && e[f] != null) el.value = e[f];
+  });
+}
+
+document.getElementById('type').addEventListener('change', toggleFields);
+fillForm(existing);
+toggleFields();
+
+document.getElementById('env-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const t = document.getElementById('type').value;
+  const body = { type: t, label: document.getElementById('label').value };
+  if (t !== 'gap') body.id = document.getElementById('id').value;
+  body.enabled = document.getElementById('enabled').checked;
+  if (t === 'linux') {
+    body.kernel = document.getElementById('kernel').value;
+    body.initrd = document.getElementById('initrd').value;
+    body.cmdline = document.getElementById('cmdline').value;
+  } else if (t === 'wimboot') {
+    ['wimboot','bcd','bootsdi','bootwim'].forEach(f => body[f] = document.getElementById(f).value);
+  } else if (t === 'memdisk_iso') {
+    body.memdisk = document.getElementById('memdisk').value;
+    body.iso = document.getElementById('iso').value;
+  } else if (t === 'chain') {
+    body.url = document.getElementById('url').value;
+  } else if (t === 'echo') {
+    body.message = document.getElementById('message').value;
+  }
+  const url = editKey ? '/api/v1/environments/' + encodeURIComponent(editKey) : '/api/v1/environments';
+  const method = editKey ? 'PUT' : 'POST';
+  const res = await apiFetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  if (!res.ok) { showFlash(await res.text(), 'danger'); return; }
+  if (document.getElementById('save-and-render').checked) {
+    await apiFetch('/api/v1/render', { method: 'POST' });
+  }
+  window.location.href = '/environments';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Unattended — MultiBoot{% endblock %}
+{% block header %}Unattended files{% endblock %}
+{% block content %}
+<p class="text-muted">Files under <code>document_root/netboot/unattended/</code>. Allowed: <code>.cfg</code>, <code>.ks</code>, <code>.xml</code>, <code>.yaml</code>/<code>.yml</code>, <code>user-data</code>, <code>meta-data</code>.</p>
+<div class="row">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Files</h3></div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush" id="file-list">
+          {% for f in files %}
+          <li class="list-group-item d-flex justify-content-between">
+            <a href="#" class="file-open" data-path="{{ f.path }}"><code>{{ f.path }}</code></a>
+            <span class="text-muted">{{ f.size }} B</span>
+          </li>
+          {% else %}
+          <li class="list-group-item text-muted">No files yet. Save a new path below to create one.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <label class="form-label">New / open path</label>
+        <input class="form-control mb-2" id="new-path" placeholder="preseed/debian.cfg">
+        <button class="btn btn-outline-primary btn-sm" id="btn-open">Open / create</button>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h3 class="card-title" id="edit-title">Editor</h3>
+        <button class="btn btn-sm btn-primary" id="btn-save" disabled>Save</button>
+      </div>
+      <div class="card-body p-0">
+        <textarea id="editor" class="form-control mb-code" placeholder="Select a file"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let current = null;
+async function openFile(path) {
+  const res = await apiFetch('/api/v1/unattended/' + path);
+  if (res.status === 404) {
+    document.getElementById('editor').value = '';
+    current = path;
+    document.getElementById('edit-title').textContent = path + ' (new)';
+    document.getElementById('btn-save').disabled = false;
+    showFlash('New file — save to create', 'info');
+    return;
+  }
+  if (!res.ok) { showFlash(await res.text(), 'danger'); return; }
+  const data = await res.json();
+  document.getElementById('editor').value = data.content;
+  current = data.path;
+  document.getElementById('edit-title').textContent = data.path;
+  document.getElementById('btn-save').disabled = false;
+}
+document.querySelectorAll('.file-open').forEach(a => {
+  a.addEventListener('click', e => { e.preventDefault(); openFile(a.dataset.path); });
+});
+document.getElementById('btn-open').addEventListener('click', () => {
+  const p = document.getElementById('new-path').value.trim();
+  if (p) openFile(p);
+});
+document.getElementById('btn-save').addEventListener('click', async () => {
+  if (!current) return;
+  const res = await apiFetch('/api/v1/unattended/' + current, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ content: document.getElementById('editor').value })
+  });
+  if (res.ok) { showFlash('Saved ' + current, 'success'); location.reload(); }
+  else showFlash(await res.text(), 'danger');
+});
+</script>
+{% endblock %}

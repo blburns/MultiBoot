@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Preview — MultiBoot{% endblock %}
+{% block header %}Preview{% endblock %}
+{% block content %}
+<p class="text-muted">Rendered in memory from the current config — nothing is written to <code>dist/</code>.</p>
+<ul class="nav nav-tabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-menu" data-preview="/api/v1/preview/menu.ipxe">menu.ipxe</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-boot" data-preview="/api/v1/preview/boot.ipxe">boot.ipxe</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dhcp" data-preview="/api/v1/preview/dhcp">DHCP YAML</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-env">Entry</button></li>
+</ul>
+<div class="tab-content card card-outline card-primary">
+  <div class="tab-pane fade show active card-body" id="tab-menu"><pre class="mb-preview" id="out-menu">Loading…</pre></div>
+  <div class="tab-pane fade card-body" id="tab-boot"><pre class="mb-preview" id="out-boot">Click tab to load</pre></div>
+  <div class="tab-pane fade card-body" id="tab-dhcp"><pre class="mb-preview" id="out-dhcp">Click tab to load</pre></div>
+  <div class="tab-pane fade card-body" id="tab-env">
+    <div class="input-group mb-2">
+      <input class="form-control" id="env-key" placeholder="entry key (e.g. debian12)">
+      <button class="btn btn-primary" id="btn-preview-env">Preview</button>
+    </div>
+    <pre class="mb-preview" id="out-env"></pre>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+async function loadPreview(url, el) {
+  const res = await apiFetch(url);
+  el.textContent = await res.text();
+}
+loadPreview('/api/v1/preview/menu.ipxe', document.getElementById('out-menu'));
+document.querySelectorAll('[data-preview]').forEach(btn => {
+  btn.addEventListener('shown.bs.tab', () => {
+    const map = {
+      '/api/v1/preview/menu.ipxe': 'out-menu',
+      '/api/v1/preview/boot.ipxe': 'out-boot',
+      '/api/v1/preview/dhcp': 'out-dhcp'
+    };
+    const id = map[btn.dataset.preview];
+    if (id) loadPreview(btn.dataset.preview, document.getElementById(id));
+  });
+  btn.addEventListener('click', () => {
+    const map = {
+      '/api/v1/preview/menu.ipxe': 'out-menu',
+      '/api/v1/preview/boot.ipxe': 'out-boot',
+      '/api/v1/preview/dhcp': 'out-dhcp'
+    };
+    const id = map[btn.dataset.preview];
+    if (id) loadPreview(btn.dataset.preview, document.getElementById(id));
+  });
+});
+document.getElementById('btn-preview-env').addEventListener('click', async () => {
+  const key = document.getElementById('env-key').value.trim();
+  if (!key) return;
+  const res = await apiFetch('/api/v1/preview/environment/' + encodeURIComponent(key));
+  document.getElementById('out-env').textContent = await res.text();
+});
+</script>
+{% endblock %}
