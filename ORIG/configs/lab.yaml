@@ -50,6 +50,46 @@ http:
   directory_listing: true
   range_requests: true
   index_files: []
+sftp:
+  listen_address: 0.0.0.0
+  listen_port: 21
+  chroot_directory: /srv/http/netboot
+  tftp_root: /var/tftp
+  run_as_user: ftp
+  run_as_group: ftp
+  username: netboot
+  home_directory: null
+  allow_anonymous: false
+  require_ssl: false
+  max_connections: 20
+  max_file_size: 8589934592
+hosts:
+- id: lab
+  label: Lab netboot
+  address: 192.168.50.10
+  local: true
+  ssh_user: root
+  ssh_port: 22
+  ssh_key_env: MULTIBOOT_SSH_KEY
+  http_base_url: null
+  daemons:
+    dhcp: true
+    tftp: true
+    http: true
+    sftp: true
+- id: localhost
+  label: localhost
+  address: 127.0.0.1
+  local: false
+  ssh_user: root
+  ssh_port: 22
+  ssh_key_env: MULTIBOOT_SSH_KEY
+  http_base_url: null
+  daemons:
+    dhcp: true
+    tftp: true
+    http: true
+    sftp: false
 menu:
   title: MultiBoot lab
   timeout_ms: 15000
@@ -88,22 +128,4 @@ menu:
     cmdline: boot=live union=overlay username=user
     enabled: true
 tftp_chain_boot: true
-sftp:
-  listen_address: 0.0.0.0
-  listen_port: 21
-  chroot_directory: /srv/http/netboot
-  tftp_root: /var/tftp
-  username: netboot
-  run_as_user: ftp
-  run_as_group: ftp
-hosts:
-- id: lab
-  label: Lab netboot
-  address: 192.168.50.10
-  local: true
-  daemons:
-    dhcp: true
-    tftp: true
-    http: true
-    sftp: true
 deploy: null
