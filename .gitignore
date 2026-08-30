@@ -12,5 +12,7 @@ out/
 rendered/
 *.local.yaml
 *.meta.json
+*.bak
+.DS_Store
 .DS_Store
 .multiboot/
