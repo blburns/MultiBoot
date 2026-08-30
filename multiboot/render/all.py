@@ -7,6 +7,7 @@ from pathlib import Path
 from multiboot.render.dhcp import render_dhcp
 from multiboot.render.httpd import render_httpd
 from multiboot.render.ipxe import render_boot_ipxe, render_menu_ipxe, render_tftp_chain
+from multiboot.render.sftp import render_sftp
 from multiboot.render.tftp import render_tftpd_json
 from multiboot.schema import MultibootConfig
 
@@ -30,6 +31,11 @@ def render_all(cfg: MultibootConfig, output_dir: Path) -> None:
         tftp_dir = output_dir / "tftp"
         tftp_dir.mkdir(parents=True, exist_ok=True)
         render_tftpd_json(cfg, tftp_dir / "multiboot-tftpd.json")
+
+    if cfg.sftp:
+        sftp_dir = output_dir / "sftp"
+        sftp_dir.mkdir(parents=True, exist_ok=True)
+        render_sftp(cfg, sftp_dir / "multiboot-sftpd.yaml")
 
     if cfg.tftp_chain_boot:
         tftp_root = output_dir / "tftp-root"

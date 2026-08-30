@@ -1,11 +1,12 @@
 # systemd unit templates
 
-Run **simple-dhcpd**, **simple-tftpd**, and **simple-httpd** on the netboot host. Paths and users are examples — adjust for your install prefix. Stack: [docs/simpledaemons.md](../../docs/simpledaemons.md).
+Run **simple-dhcpd**, **simple-tftpd**, **simple-httpd**, and optionally **simple-sftpd** on the netboot host. Paths and users are examples — adjust for your install prefix. Stack: [docs/simpledaemons.md](../../docs/simpledaemons.md).
 
 ## Install
 
 ```bash
 sudo cp simple-dhcpd-netboot.service simple-tftpd-netboot.service simple-httpd-netboot.service \
+  simple-sftpd-netboot.service \
   /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now \

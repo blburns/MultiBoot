@@ -35,6 +35,7 @@ Clients **network-boot** into an **iPXE** environment, then load a **multiboot m
 | DHCP | UDP | 67 (server), 68 (client) | simple-dhcpd |
 | TFTP | UDP | 69 | simple-tftpd |
 | HTTP | TCP | 80 (or configured) | simple-httpd |
+| FTP/FTPS (ops) | TCP | 21 (or configured) | simple-sftpd (optional) |
 
 Ensure host firewalls and switches allow these between clients and servers.
 
@@ -43,7 +44,7 @@ Ensure host firewalls and switches allow these between clients and servers.
 ### A — Dedicated netboot segment (recommended for labs)
 
 - **simple-dhcpd** is the **only** DHCP server on that broadcast domain.
-- One host (or VM) can run **simple-dhcpd**, **simple-tftpd**, and **simple-httpd** on the same IP for simplest routing of `next-server` and menu URLs.
+- One host (or VM) can run **simple-dhcpd**, **simple-tftpd**, **simple-httpd**, and optionally **simple-sftpd** on the same IP for simplest routing of `next-server` and menu URLs.
 
 ### B — Existing router DHCP
 
@@ -74,7 +75,7 @@ Document your router’s limits; many home routers cannot set per-architecture b
 
 ## Further reading
 
-- [simpledaemons.md](simpledaemons.md) — simple-dhcpd + simple-tftpd + simple-httpd.
+- [simpledaemons.md](simpledaemons.md) — simple-dhcpd + simple-tftpd + simple-httpd + optional simple-sftpd.
 - [lab-checklist.md](lab-checklist.md) — Topology A deploy and PXE tests.
 - [coexistence-dhcp.md](coexistence-dhcp.md) — Topology B (router / proxy DHCP).
 - [asset-staging.md](asset-staging.md) — Kernels, WinPE, unattended files.

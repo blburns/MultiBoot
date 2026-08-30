@@ -38,6 +38,9 @@ def test_render_all(tmp_path: Path) -> None:
     assert "option: 93" in dhcp
     assert "#   next_server:" not in dhcp
     assert (tmp_path / "tftp" / "multiboot-tftpd.json").is_file()
+    sftp = (tmp_path / "sftp" / "multiboot-sftpd.yaml").read_text()
+    assert "chroot_directory: /srv/http/netboot" in sftp
+    assert "username: netboot" in sftp
     httpd = (tmp_path / "http" / "multiboot-httpd.yaml").read_text()
     assert "document_root:" in httpd
     assert "range_requests: true" in httpd
@@ -155,3 +158,57 @@ def test_pxe_arch_rules_default() -> None:
     assert cfg.dhcp.pxe is not None
     names = [r.name for r in cfg.dhcp.pxe.arch_rules or []]
     assert names == ["bios", "uefi_x64"]
+
+
+def test_sftp_omitted_skips_render(tmp_path: Path) -> None:
+    yaml = """
+version: 1
+network:
+  http_base_url: http://10.0.0.1/netboot
+http: null
+tftp_chain_boot: false
+menu:
+  title: T
+  default: a
+  entries:
+    - type: local
+      id: a
+      label: A
+"""
+    p = tmp_path / "m.yaml"
+    p.write_text(yaml)
+    cfg = load_config(p)
+    assert cfg.sftp is None
+    render_all(cfg, tmp_path / "out")
+    assert not (tmp_path / "out" / "sftp").exists()
+
+
+def test_duplicate_host_ids_rejected(tmp_path: Path) -> None:
+    yaml = """
+version: 1
+network:
+  http_base_url: http://10.0.0.1/netboot
+hosts:
+  - id: lab
+    label: A
+    address: 10.0.0.1
+    local: true
+  - id: lab
+    label: B
+    address: 10.0.0.2
+    local: true
+menu:
+  title: T
+  default: a
+  entries:
+    - type: local
+      id: a
+      label: A
+"""
+    p = tmp_path / "m.yaml"
+    p.write_text(yaml)
+    try:
+        load_config(p)
+        raise AssertionError("expected validation error")
+    except Exception as exc:
+        assert "duplicate host id" in str(exc)

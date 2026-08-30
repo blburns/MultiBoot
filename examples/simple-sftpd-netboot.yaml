@@ -1,0 +1,45 @@
+# Generated example — simple-sftpd for operator uploads into document_root/netboot.
+# Firmware PXE still uses TFTP + HTTP. Create the login on the host:
+#   simple-sftpd user add netboot --home /srv/http/netboot
+
+connection:
+  bind_address: "0.0.0.0"
+  bind_port: 21
+  max_connections: 20
+  timeout_seconds: 300
+
+logging:
+  log_file: "/var/log/simple-sftpd/simple-sftpd.log"
+  log_level: "INFO"
+  log_format: "STANDARD"
+  log_to_console: true
+  log_to_file: true
+
+security:
+  chroot_enabled: true
+  chroot_directory: "/srv/http/netboot"
+  drop_privileges: true
+  run_as_user: "ftp"
+  run_as_group: "ftp"
+  allow_anonymous: false
+  allow_guest: false
+  require_ssl: false
+
+transfer:
+  max_file_size: 8589934592
+  allow_overwrite: true
+  allow_resume: true
+  allowed_extensions:
+    - ipxe
+    - kpxe
+    - efi
+    - wim
+    - iso
+    - gz
+    - cfg
+    - yaml
+
+user:
+  username: netboot
+  home_directory: "/srv/http/netboot"
+  chroot_directory: "/srv/http/netboot"

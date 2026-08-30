@@ -1,6 +1,6 @@
 # MultiBoot application
 
-The **multiboot** Python package generates configs and iPXE scripts from a single **multiboot.yaml**. It does **not** run DHCP, TFTP, or HTTP; it only **renders** files you feed to **simple-dhcpd**, **simple-tftpd**, and **simple-httpd**.
+The **multiboot** Python package generates configs and iPXE scripts from a single **multiboot.yaml**. It does **not** run DHCP, TFTP, HTTP, or FTP; it only **renders** files you feed to **simple-dhcpd**, **simple-tftpd**, **simple-httpd**, and optionally **simple-sftpd**.
 
 ## Structure
 
@@ -30,7 +30,8 @@ MultiBoot/
 │       ├── ipxe.py             # boot.ipxe, menu.ipxe, tftp chain
 │       ├── dhcp.py             # dhcp/multiboot-dhcp.yaml
 │       ├── httpd.py            # http/multiboot-httpd.yaml
-│       └── tftp.py             # tftp/multiboot-tftpd.json
+│       ├── tftp.py             # tftp/multiboot-tftpd.json
+│       └── sftp.py             # sftp/multiboot-sftpd.yaml
 ├── configs/                   # Optional; multiboot init writes multiboot.yaml
 ├── docs/
 ├── examples/
@@ -49,6 +50,7 @@ MultiBoot/
    - `dist/http/multiboot-httpd.yaml` + `dist/http/netboot/` → **simple-httpd**.
    - `dist/tftp/multiboot-tftpd.json` + `dist/tftp-root/` + iPXE NBPs → **simple-tftpd**.
    - `dist/dhcp/multiboot-dhcp.yaml` → **simple-dhcpd**.
+   - `dist/sftp/multiboot-sftpd.yaml` → **simple-sftpd** (optional).
    - Details: [simpledaemons.md](simpledaemons.md).
 
 ## Output layout (dist/)
@@ -60,6 +62,7 @@ MultiBoot/
 | `http/multiboot-httpd.yaml` | simple-httpd daemon config |
 | `dhcp/multiboot-dhcp.yaml` | simple-dhcpd — `next_server`, options 66/67, BIOS/UEFI `classes` |
 | `tftp/multiboot-tftpd.json` | simple-tftpd |
+| `sftp/multiboot-sftpd.yaml` | simple-sftpd (operator FTP/FTPS jail) |
 | `tftp-root/boot.ipxe` | TFTP root — chain to HTTP boot.ipxe (optional) |
 
 ## Menu entry types (schema)

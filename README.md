@@ -1,14 +1,15 @@
 # MultiBoot
 
-**MultiBoot** documents and configures a **network boot (PXE → iPXE → HTTP)** pipeline for multiboot menus and OS installers. It integrates three daemons:
+**MultiBoot** documents and configures a **network boot (PXE → iPXE → HTTP)** pipeline for multiboot menus and OS installers. It integrates SimpleDaemons:
 
 | Component | Repository | Role |
 |-----------|------------|------|
 | **simple-dhcpd** | [SimpleDaemons/simple-dhcpd](https://github.com/SimpleDaemons/simple-dhcpd) | DHCP leases and **PXE boot parameters** (TFTP server + boot filename). |
 | **simple-tftpd** | [SimpleDaemons/simple-tftpd](https://github.com/SimpleDaemons/simple-tftpd) | **TFTP** — serves small **iPXE** network boot programs (NBPs). |
 | **simple-httpd** | [SimpleDaemons/simple-httpd](https://github.com/SimpleDaemons/simple-httpd) | **HTTP** — iPXE scripts, kernels, initrds, WIMs, unattended files. |
+| **simple-sftpd** | [SimpleDaemons/simple-sftpd](https://github.com/SimpleDaemons/simple-sftpd) | **FTP/FTPS** — operator upload of assets (not a PXE path). |
 
-MultiBoot does **not** ship those daemons. It **renders** configs and menus from one **multiboot.yaml** for all three. Stack map: [docs/simpledaemons.md](docs/simpledaemons.md).
+MultiBoot does **not** ship those daemons. It **renders** configs and menus from one **multiboot.yaml**. Stack map: [docs/simpledaemons.md](docs/simpledaemons.md).
 
 ## Quick start checklist
 

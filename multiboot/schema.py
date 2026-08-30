@@ -112,6 +112,77 @@ class HTTPConfig(BaseModel):
     index_files: list[str] = Field(default_factory=list)
 
 
+class SFTPConfig(BaseModel):
+    """simple-sftpd — operator upload of netboot assets (FTP/FTPS). Not a PXE path."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    listen_address: str = "0.0.0.0"
+    listen_port: int = 21
+    chroot_directory: str = Field(
+        default="/srv/http/netboot",
+        description="Jail for the operator account; typically document_root/netboot",
+    )
+    tftp_root: str | None = Field(
+        default="/var/tftp",
+        description="Documented second tree (NBPs); not the FTP chroot",
+    )
+    run_as_user: str = "ftp"
+    run_as_group: str = "ftp"
+    username: str = Field(default="netboot", description="FTP login; set the password on the daemon host")
+    home_directory: str | None = None
+    allow_anonymous: bool = False
+    require_ssl: bool = False
+    max_connections: int = 20
+    max_file_size: int = 8589934592
+
+
+class HostDaemons(BaseModel):
+    """Which netboot daemons this host is expected to run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dhcp: bool = True
+    tftp: bool = True
+    http: bool = True
+    sftp: bool = False
+
+
+class HostConfig(BaseModel):
+    """A netboot server MultiBoot can probe (local systemd or SSH). Passwords are never stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]*$")
+    label: str
+    address: str = Field(description="Hostname or IPv4; used for SSH and TCP probes")
+    local: bool = Field(default=False, description="Run probes on this machine (no SSH)")
+    ssh_user: str = Field(default="root", pattern=r"^[a-zA-Z][a-zA-Z0-9._-]*$")
+    ssh_port: int = Field(default=22, ge=1, le=65535)
+    ssh_key_env: str = Field(
+        default="MULTIBOOT_SSH_KEY",
+        description="Environment variable naming a private-key path (not the key itself)",
+    )
+    http_base_url: str | None = Field(
+        default=None,
+        description="Override network.http_base_url for HEAD boot.ipxe on this host",
+    )
+    daemons: HostDaemons = Field(default_factory=HostDaemons)
+
+    @field_validator("address")
+    @classmethod
+    def address_safe(cls, v: str) -> str:
+        v = v.strip()
+        if not v or any(c in v for c in " \t\n;|&$()`<>'\""):
+            raise ValueError("host address contains unsafe characters")
+        return v
+
+    @field_validator("http_base_url")
+    @classmethod
+    def strip_http_slash(cls, v: str | None) -> str | None:
+        return v.rstrip("/") if v else v
+
+
 class GapEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -244,6 +315,14 @@ class MenuConfig(BaseModel):
         return self
 
 
+def _unique_host_ids(hosts: list[HostConfig]) -> None:
+    seen: list[str] = []
+    for h in hosts:
+        if h.id in seen:
+            raise ValueError(f"duplicate host id: {h.id}")
+        seen.append(h.id)
+
+
 class DeployConfig(BaseModel):
     """Optional copy destinations for POST /api/v1/deploy (gated by MULTIBOOT_ALLOW_DEPLOY)."""
 
@@ -254,6 +333,7 @@ class DeployConfig(BaseModel):
     httpd: str | None = None
     http_netboot: str | None = None
     tftp_root: str | None = None
+    sftp: str | None = None
 
 
 class MultibootConfig(BaseModel):
@@ -267,9 +347,16 @@ class MultibootConfig(BaseModel):
         default_factory=HTTPConfig,
         description="simple-httpd settings; omit only if you set http: null",
     )
+    sftp: SFTPConfig | None = None
+    hosts: list[HostConfig] = Field(default_factory=list)
     menu: MenuConfig
     tftp_chain_boot: bool = Field(
         default=True,
         description="Emit tftp-root/boot.ipxe that chains to HTTP boot.ipxe",
     )
     deploy: DeployConfig | None = None
+
+    @model_validator(mode="after")
+    def unique_hosts(self) -> MultibootConfig:
+        _unique_host_ids(self.hosts)
+        return self

@@ -12,7 +12,7 @@ from multiboot.render.all import render_all
 
 app = typer.Typer(
     no_args_is_help=True,
-    help="Generate netboot configs for simple-dhcpd, simple-tftpd, and simple-httpd.",
+    help="Generate netboot configs for simple-dhcpd, simple-tftpd, simple-httpd, and simple-sftpd.",
 )
 
 
@@ -86,7 +86,7 @@ def render(
         Path("dist"),
         "--output",
         "-o",
-        help="Output directory (http/, dhcp/, tftp/, tftp-root/)",
+        help="Output directory (http/, dhcp/, tftp/, tftp-root/, sftp/)",
     ),
 ) -> None:
     """Render iPXE, optional DHCP YAML, TFTP JSON, and TFTP chain script."""
@@ -100,6 +100,8 @@ def render(
         typer.echo("  dhcp/multiboot-dhcp.yaml")
     if cfg.tftp:
         typer.echo("  tftp/multiboot-tftpd.json")
+    if cfg.sftp:
+        typer.echo("  sftp/multiboot-sftpd.yaml")
     if cfg.tftp_chain_boot:
         typer.echo("  tftp-root/boot.ipxe")
 
