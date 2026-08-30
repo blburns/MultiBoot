@@ -2,6 +2,7 @@
 .DS_Store
 .multiboot/
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -20,6 +21,7 @@ sites/*/secrets.yaml
 bundles/linux-amd64/*
 bundles/linux-arm64/*
 bundles/darwin-arm64/*
+bundles/darwin-amd64/*
 !bundles/**/.gitkeep
 data/ipxe/*.kpxe
 data/ipxe/*.efi

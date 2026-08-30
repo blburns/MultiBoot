@@ -1,0 +1,33 @@
+# Pinned SimpleDaemons + iPXE NBPs. Binaries are not stored in git.
+# Fetch: multi-netboot bundles fetch
+# Local builds: set MULTI_NETBOOT_BUNDLE_ROOT to a directory that contains
+#   {linux-amd64,linux-arm64,darwin-arm64}/simple-{dhcpd,tftpd,httpd,sftpd}
+version: 1
+platforms:
+  - linux-amd64
+  - linux-arm64
+  - darwin-arm64
+  - darwin-amd64
+ipxe:
+  dest_dir: data/ipxe
+  files:
+    - name: undionly.kpxe
+      url: https://boot.ipxe.org/undionly.kpxe
+      sha256: ""
+    - name: ipxe.efi
+      url: https://boot.ipxe.org/ipxe.efi
+      sha256: ""
+daemons:
+  - name: simple-dhcpd
+    binary: simple-dhcpd
+    version: pin-me
+  - name: simple-tftpd
+    binary: simple-tftpd
+    version: pin-me
+  - name: simple-httpd
+    binary: simple-httpd
+    version: pin-me
+  - name: simple-sftpd
+    binary: simple-sftpd
+    version: pin-me
+    optional: true

@@ -1,0 +1,23 @@
+mirrors:
+  debian-official:
+    url: http://deb.debian.org/debian
+  debian-site-cache:
+    type: http_tree
+    url: http://192.168.50.10/netboot/mirrors/debian
+    note: rsync your apt cache here for air-gap installs.
+  ubuntu-official:
+    url: http://releases.ubuntu.com
+    note: Live-server kernels are typically extracted from the ISO into this tree.
+  rocky-official:
+    url: https://download.rockylinux.org/pub/rocky/{version}/BaseOS/{rpm_arch}/os
+  alma-official:
+    url: https://repo.almalinux.org/almalinux/{version}/BaseOS/{rpm_arch}/os
+  centos-stream-official:
+    url: https://mirror.stream.centos.org/{version}-stream/BaseOS/{rpm_arch}/os
+  rhel-satellite:
+    url: https://satellite.example.invalid/pulp/content/rhel{version}
+    note: Replace with your Red Hat Satellite or CDN baseurl.
+  tools-local:
+    type: http_tree
+    url: http://192.168.50.10/netboot/mirrors/clonezilla
+    note: Stage Clonezilla live kernel locally.

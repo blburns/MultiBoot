@@ -1,0 +1,42 @@
+id: dc1
+label: Datacenter 1 (existing DHCP)
+topology: B
+http_base_url: http://10.10.10.10/netboot
+next_server: 10.10.10.10
+menu:
+  title: Multi-Netboot dc1
+  timeout_ms: 10000
+  default: local
+mirror_map:
+  debian: debian-official
+  ubuntu: ubuntu-official
+  rocky: rocky-official
+  alma: alma-official
+  centos-stream: centos-stream-official
+  rhel: rhel-satellite
+  tools: tools-local
+profile_instances: {}
+bindings: []
+tftp:
+  enabled: true
+  root_directory: /var/tftp
+http:
+  enabled: true
+  document_root: /srv/http
+  listen:
+    - 0.0.0.0:80
+  range_requests: true
+upload:
+  enabled: true
+  chroot_directory: /srv/http/netboot
+agents:
+  - id: dc1-appliance
+    label: DC1 netboot appliance
+    address: 10.10.10.10
+    local: false
+    port: 8744
+    daemons:
+      dhcp: false
+      tftp: true
+      http: true
+      upload: true

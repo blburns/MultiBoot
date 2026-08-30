@@ -1,0 +1,21 @@
+vendor: alma
+label: AlmaLinux
+family: anaconda
+mirror_key: alma
+menu_order: 31
+releases:
+  - id: "9"
+    version: "9"
+    label: AlmaLinux 9
+    arches: [amd64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot:
+      kind: anaconda
+      kernel: "{mirror}/images/pxeboot/vmlinuz"
+      initrd: "{mirror}/images/pxeboot/initrd.img"
+      staged_kernel: "assets/alma/{version}/{arch}/vmlinuz"
+      staged_initrd: "assets/alma/{version}/{arch}/initrd.img"

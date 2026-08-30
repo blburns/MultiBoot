@@ -1,0 +1,23 @@
+vendor: ubuntu
+label: Ubuntu
+family: subiquity
+mirror_key: ubuntu
+menu_order: 20
+releases:
+  - id: "24.04"
+    version: "24.04"
+    label: Ubuntu 24.04 LTS (noble)
+    codename: noble
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot:
+      kind: live-server
+      kernel: "{mirror}/ubuntu-{version}-live-server-{arch}/casper/vmlinuz"
+      initrd: "{mirror}/ubuntu-{version}-live-server-{arch}/casper/initrd"
+      staged_kernel: "assets/ubuntu/{version}/{arch}/vmlinuz"
+      staged_initrd: "assets/ubuntu/{version}/{arch}/initrd"
+      cmdline: ""

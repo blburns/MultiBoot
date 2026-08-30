@@ -1,0 +1,21 @@
+vendor: tools
+label: Rescue tools
+family: tools
+mirror_key: tools
+menu_order: 90
+releases:
+  - id: clonezilla
+    version: "live"
+    label: Clonezilla live
+    arches: [amd64]
+    variants:
+      - id: live
+        label: Live
+        profile_family: null
+        cmdline: "boot=live union=overlay username=user"
+    netboot:
+      kind: linux-live
+      kernel: "{mirror}/live/vmlinuz"
+      initrd: "{mirror}/live/initrd.img"
+      staged_kernel: "assets/clonezilla/vmlinuz"
+      staged_initrd: "assets/clonezilla/initrd.img"

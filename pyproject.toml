@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "multi-netboot"
+version = "0.1.0"
+description = "Catalog-driven PXE control plane for SimpleDaemons"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.5",
+    "pyyaml>=6",
+    "jinja2>=3.1",
+    "typer>=0.9",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.1"]
+
+[project.scripts]
+multi-netboot = "multi_netboot.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/multi_netboot"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/multi_netboot" = "multi_netboot"
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/multi_netboot/control/templates" = "multi_netboot/control/templates"
+"src/multi_netboot/control/static" = "multi_netboot/control/static"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

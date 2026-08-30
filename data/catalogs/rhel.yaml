@@ -1,0 +1,21 @@
+vendor: rhel
+label: Red Hat Enterprise Linux
+family: anaconda
+mirror_key: rhel
+menu_order: 33
+releases:
+  - id: "9"
+    version: "9"
+    label: RHEL 9
+    arches: [amd64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot:
+      kind: anaconda
+      kernel: "{mirror}/images/pxeboot/vmlinuz"
+      initrd: "{mirror}/images/pxeboot/initrd.img"
+      staged_kernel: "assets/rhel/{version}/{arch}/vmlinuz"
+      staged_initrd: "assets/rhel/{version}/{arch}/initrd.img"

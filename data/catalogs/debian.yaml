@@ -1,0 +1,27 @@
+vendor: debian
+label: Debian
+family: debian-installer
+mirror_key: debian
+menu_order: 10
+releases:
+  - id: bookworm
+    version: "12"
+    label: Debian 12 (bookworm)
+    codename: bookworm
+    arches: [amd64, arm64]
+    variants:
+      - id: netinst
+        label: Netinstall
+        profile_family: debian-preseed
+        cmdline: "auto=true priority=critical vga=788"
+      - id: rescue
+        label: Rescue
+        profile_family: null
+        cmdline: "rescue/enable=true"
+    netboot:
+      kind: debian-installer
+      kernel: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/linux"
+      initrd: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/initrd.gz"
+      staged_kernel: "assets/debian/{version}/{arch}/linux"
+      staged_initrd: "assets/debian/{version}/{arch}/initrd.gz"
+      cmdline: ""

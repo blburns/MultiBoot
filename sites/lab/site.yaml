@@ -1,0 +1,93 @@
+id: lab
+label: Lab VLAN
+topology: A
+http_base_url: http://192.168.50.10/netboot
+next_server: 192.168.50.10
+menu:
+  title: Multi-Netboot lab
+  timeout_ms: 8000
+  default: local
+mirror_map:
+  debian: debian-official
+  ubuntu: ubuntu-official
+  rocky: rocky-official
+  alma: alma-official
+  centos-stream: centos-stream-official
+  rhel: rhel-satellite
+  tools: tools-local
+profile_instances:
+  debian-lab:
+    profile: debian-preseed
+    vars:
+      hostname: lab-debian
+      locale: en_US.UTF-8
+      keymap: us
+      timezone: UTC
+      disk: /dev/sda
+      packages:
+        - openssh-server
+  ubuntu-lab:
+    profile: ubuntu-autoinstall
+    vars:
+      hostname: lab-ubuntu
+      locale: en_US
+      keymap: us
+      timezone: UTC
+      disk: /dev/sda
+  rocky-lab:
+    profile: anaconda-ks
+    vars:
+      hostname: lab-rocky
+      timezone: UTC
+      disk: sda
+bindings:
+  - vendor: debian
+    release: bookworm
+    arch: amd64
+    variant: netinst
+    instance: debian-lab
+  - vendor: ubuntu
+    release: "24.04"
+    arch: amd64
+    variant: live-server
+    instance: ubuntu-lab
+  - vendor: rocky
+    release: "9"
+    arch: amd64
+    variant: anaconda
+    instance: rocky-lab
+dhcp:
+  enabled: true
+  subnet_name: netboot-lab
+  network: 192.168.50.0/24
+  range_start: 192.168.50.100
+  range_end: 192.168.50.200
+  gateway: 192.168.50.1
+  dns_servers:
+    - 192.168.50.1
+    - 8.8.8.8
+  domain_name: netboot.local
+  listen_addresses:
+    - 0.0.0.0:67
+tftp:
+  enabled: true
+  root_directory: /var/tftp
+http:
+  enabled: true
+  document_root: /srv/http
+  listen:
+    - 0.0.0.0:80
+  range_requests: true
+upload:
+  enabled: false
+agents:
+  - id: lab-appliance
+    label: Lab appliance
+    address: 192.168.50.10
+    local: true
+    port: 8744
+    daemons:
+      dhcp: true
+      tftp: true
+      http: true
+      upload: false

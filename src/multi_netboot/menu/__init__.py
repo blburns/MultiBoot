@@ -1,0 +1,1 @@
+"""Nested iPXE menu compiler."""
