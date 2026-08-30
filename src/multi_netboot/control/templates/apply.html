@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Apply — Multi-Netboot{% endblock %}
+{% block content %}
+<div class="mb-3">
+  {% for sid in site_ids %}
+    <a class="btn btn-sm {% if sid == site_id %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="/apply?site={{ sid }}">{{ sid }}</a>
+  {% endfor %}
+</div>
+{% if site %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">{{ site.label }} <span class="badge bg-secondary">{{ site.topology }}</span></h3></div>
+  <div class="card-body">
+    <p>Render writes generated configs under <code>var/sites/{{ site.id }}/</code>. Daemons restart only if you check restart <em>and</em> <code>MULTI_NETBOOT_ALLOW_CONTROL=1</code>.</p>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="restart">
+      <label class="form-check-label" for="restart">Restart supervised daemons on apply</label>
+    </div>
+    <button class="btn btn-primary" id="btn-apply">Apply</button>
+    <button class="btn btn-outline-secondary" id="btn-menu">Preview menu.ipxe</button>
+    <pre class="mn-preview mt-3 d-none" id="out"></pre>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Asset readiness ({{ ready }}/{{ assets|length }} present in runtime tree)</h3></div>
+  <div class="card-body p-0">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Vendor</th><th>Release</th><th>Arch</th><th>Staged kernel</th></tr></thead>
+      <tbody>
+      {% for a in assets %}
+        <tr>
+          <td>{{ a.vendor }}</td>
+          <td>{{ a.release }}</td>
+          <td>{{ a.arch }}</td>
+          <td><code>{{ a.staged_kernel }}</code></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<p class="text-muted">Unknown site.</p>
+{% endif %}
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const SITE = {{ site_id | tojson }};
+document.getElementById("btn-apply")?.addEventListener("click", async () => {
+  const restart = document.getElementById("restart").checked;
+  const r = await api(`/api/v1/sites/${SITE}/apply`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({restart}),
+  });
+  if (r) flash(r.note, r.ok);
+});
+document.getElementById("btn-menu")?.addEventListener("click", async () => {
+  const r = await api(`/api/v1/sites/${SITE}/menu`);
+  if (!r) return;
+  const el = document.getElementById("out");
+  el.classList.remove("d-none");
+  el.textContent = r.files["menu.ipxe"] || "";
+});
+</script>
+{% endblock %}

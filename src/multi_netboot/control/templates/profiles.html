@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Profiles — Multi-Netboot{% endblock %}
+{% block content %}
+<div class="mb-3">
+  {% for sid in site_ids %}
+    <a class="btn btn-sm {% if sid == site_id %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="/profiles?site={{ sid }}">{{ sid }}</a>
+  {% endfor %}
+</div>
+<div class="row">
+  <div class="col-md-5">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Library</h3></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>ID</th><th>Family</th><th>Outputs</th></tr></thead>
+          <tbody>
+          {% for id, p in defs.items() %}
+            <tr>
+              <td><code>{{ id }}</code></td>
+              <td>{{ p.family }}</td>
+              <td>{% for o in p.outputs %}{{ o.filename }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h3 class="card-title">Site instances{% if site %} — {{ site.id }}{% endif %}</h3>
+        <button class="btn btn-sm btn-outline-secondary" id="btn-preview">Preview render</button>
+      </div>
+      <div class="card-body">
+        {% if site %}
+        {% for name, inst in site.profile_instances.items() %}
+          <h5><code>{{ name }}</code> → {{ inst.profile }}</h5>
+          <textarea class="form-control mb-2 mn-vars" data-instance="{{ name }}" rows="6">{{ inst.vars | tojson(indent=2) }}</textarea>
+          <button class="btn btn-sm btn-primary mb-3 btn-save-vars" data-instance="{{ name }}">Save vars</button>
+        {% else %}
+          <p class="text-muted">No profile instances on this site.</p>
+        {% endfor %}
+        {% else %}
+          <p class="text-muted">Unknown site.</p>
+        {% endif %}
+        <pre class="mn-preview d-none" id="preview"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const SITE = {{ site_id | tojson }};
+document.querySelectorAll(".btn-save-vars").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const name = btn.dataset.instance;
+    const ta = document.querySelector(`.mn-vars[data-instance="${name}"]`);
+    let vars;
+    try { vars = JSON.parse(ta.value); }
+    catch (e) { return flash("Invalid JSON", false); }
+    const r = await api(`/api/v1/sites/${SITE}/profile-instances/${name}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({vars}),
+    });
+    if (r) flash("Saved " + name, true);
+  });
+});
+document.getElementById("btn-preview").addEventListener("click", async () => {
+  const r = await api(`/api/v1/sites/${SITE}/unattended`);
+  if (!r) return;
+  const el = document.getElementById("preview");
+  el.classList.remove("d-none");
+  el.textContent = Object.entries(r.files).map(([k,v]) => `--- ${k} ---\n${v}`).join("\n");
+});
+</script>
+{% endblock %}

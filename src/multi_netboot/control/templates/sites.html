@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sites — Multi-Netboot{% endblock %}
+{% block content %}
+{% for s in sites %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><code>{{ s.id }}</code> {{ s.label }}
+      <span class="badge bg-{% if s.topology == 'A' %}info{% else %}secondary{% endif %}">topology {{ s.topology }}</span>
+    </h3>
+  </div>
+  <div class="card-body">
+    <p>HTTP <code>{{ s.http_base_url }}</code> · next-server <code>{{ s.next_server }}</code></p>
+    <p class="mb-1">Mirrors</p>
+    <ul>
+      {% for k, v in s.mirror_map.items() %}
+      <li><code>{{ k }}</code> → <code>{{ v }}</code></li>
+      {% endfor %}
+    </ul>
+    <p class="mb-0"><a href="/apply?site={{ s.id }}">Apply this site</a></p>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,10 @@
+.mn-preview {
+  max-height: 70vh;
+  overflow: auto;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 1rem;
+  border-radius: 0.25rem;
+  font-size: 0.85rem;
+}
+.mn-vars { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem; }
