@@ -1,8 +1,19 @@
+import os
+
 import pytest
 
 from multi_netboot.daemons.bundles import current_platform, fetch_daemons, load_manifest
-from multi_netboot.daemons.generate import render_dhcp_text, render_topology_b_notes, write_daemon_configs
-from multi_netboot.daemons.supervisor import CONTROL_ENV, ControlGated, Supervisor
+from multi_netboot.daemons.generate import (
+    render_dhcp_text,
+    render_topology_b_notes,
+    write_daemon_configs,
+)
+from multi_netboot.daemons.supervisor import (
+    CONTROL_ENV,
+    ControlGated,
+    Supervisor,
+    normalize_names,
+)
 from multi_netboot.render import render_site
 
 
@@ -48,6 +59,42 @@ def test_supervisor_start_gated(lab_site, tmp_path, monkeypatch):
         sup.start()
 
 
+def test_lab_plans_pxe_daemons_not_upload(lab_site, tmp_path):
+    names = {p.name for p in Supervisor(lab_site, tmp_path).planned()}
+    assert names == {"simple-dhcpd", "simple-tftpd", "simple-httpd"}
+
+
+def test_dc1_plans_upload_and_skips_dhcp_bind(dc1_site, tmp_path):
+    plans = {p.name: p for p in Supervisor(dc1_site, tmp_path).planned()}
+    assert plans["simple-dhcpd"].enabled is False
+    assert not plans["simple-dhcpd"].cmd
+    assert "simple-sftpd" in plans
+    assert "simple-httpd" in plans
+
+
+def test_normalize_names_rejects_unknown():
+    with pytest.raises(ValueError, match="unknown daemon"):
+        normalize_names(["sshd"])
+
+
+def test_status_adopts_pidfile(lab_site, tmp_path):
+    write_daemon_configs(lab_site, tmp_path)
+    pid_path = tmp_path / "pids" / "simple-httpd.pid"
+    pid_path.parent.mkdir(parents=True)
+    pid_path.write_text(str(os.getpid()), encoding="utf-8")
+    httpd = next(p for p in Supervisor(lab_site, tmp_path).status() if p.name == "simple-httpd")
+    assert httpd.running is True
+    assert httpd.pid == os.getpid()
+
+
+def test_reload_dry_run_named(lab_site, tmp_path):
+    write_daemon_configs(lab_site, tmp_path)
+    states = Supervisor(lab_site, tmp_path).reload(["simple-httpd"], dry_run=True)
+    assert len(states) == 1
+    assert states[0].name == "simple-httpd"
+    assert Supervisor(lab_site, tmp_path)._procs == {}
+
+
 def test_render_site_tree(lab_site, tmp_path):
     written = render_site(lab_site, tmp_path, who="test")
     assert (tmp_path / "http-root" / "netboot" / "menu.ipxe").is_file()
@@ -57,6 +104,11 @@ def test_render_site_tree(lab_site, tmp_path):
         tmp_path / "tftp-root" / "boot.ipxe"
     ).read_text(encoding="utf-8")
     assert "manifest" in written
+    boot = (tmp_path / "http-root" / "netboot" / "boot.ipxe").read_text(encoding="utf-8")
+    assert "${mac:hexhyp}" in boot
+    dhcp = (tmp_path / "dhcp" / "multi-netboot-dhcp.yaml").read_text(encoding="utf-8")
+    assert "reservations:" in dhcp
+    assert "aa:bb:cc:dd:ee:01" in dhcp
 
 
 def test_bundles_fetch_dry_run():

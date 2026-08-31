@@ -4,13 +4,29 @@ set netboot_root http://192.168.50.10/netboot
 :start
 clear
 menu Debian
+item trixie      Debian 13 (trixie)
 item bookworm      Debian 12 (bookworm)
+item bullseye      Debian 11 (bullseye)
+item buster      Debian 10 (buster)
+item stretch      Debian 9 (stretch)
 item --gap -- -------------------------
 item back      Back
 choose --timeout 8000 --default back target || goto back
 
+:trixie
+chain ${netboot_root}/menus/debian-13.ipxe
+
 :bookworm
 chain ${netboot_root}/menus/debian-12.ipxe
+
+:bullseye
+chain ${netboot_root}/menus/debian-11.ipxe
+
+:buster
+chain ${netboot_root}/menus/debian-10.ipxe
+
+:stretch
+chain ${netboot_root}/menus/debian-9.ipxe
 
 :back
 chain ${netboot_root}/menu.ipxe

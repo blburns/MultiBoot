@@ -4,10 +4,94 @@ family: debian-installer
 mirror_key: debian
 menu_order: 10
 releases:
+  - id: trixie
+    version: "13"
+    label: Debian 13 (trixie)
+    codename: trixie
+    arches: [amd64, arm64]
+    variants:
+      - id: netinst
+        label: Netinstall
+        profile_family: debian-preseed
+        cmdline: "auto=true priority=critical vga=788"
+      - id: rescue
+        label: Rescue
+        profile_family: null
+        cmdline: "rescue/enable=true"
+    netboot:
+      kind: debian-installer
+      kernel: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/linux"
+      initrd: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/initrd.gz"
+      staged_kernel: "assets/debian/{version}/{arch}/linux"
+      staged_initrd: "assets/debian/{version}/{arch}/initrd.gz"
+      cmdline: ""
   - id: bookworm
     version: "12"
     label: Debian 12 (bookworm)
     codename: bookworm
+    arches: [amd64, arm64]
+    variants:
+      - id: netinst
+        label: Netinstall
+        profile_family: debian-preseed
+        cmdline: "auto=true priority=critical vga=788"
+      - id: rescue
+        label: Rescue
+        profile_family: null
+        cmdline: "rescue/enable=true"
+    netboot:
+      kind: debian-installer
+      kernel: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/linux"
+      initrd: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/initrd.gz"
+      staged_kernel: "assets/debian/{version}/{arch}/linux"
+      staged_initrd: "assets/debian/{version}/{arch}/initrd.gz"
+      cmdline: ""
+  - id: bullseye
+    version: "11"
+    label: Debian 11 (bullseye)
+    codename: bullseye
+    arches: [amd64, arm64]
+    variants:
+      - id: netinst
+        label: Netinstall
+        profile_family: debian-preseed
+        cmdline: "auto=true priority=critical vga=788"
+      - id: rescue
+        label: Rescue
+        profile_family: null
+        cmdline: "rescue/enable=true"
+    netboot:
+      kind: debian-installer
+      kernel: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/linux"
+      initrd: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/initrd.gz"
+      staged_kernel: "assets/debian/{version}/{arch}/linux"
+      staged_initrd: "assets/debian/{version}/{arch}/initrd.gz"
+      cmdline: ""
+  - id: buster
+    version: "10"
+    label: Debian 10 (buster)
+    codename: buster
+    arches: [amd64, arm64]
+    variants:
+      - id: netinst
+        label: Netinstall
+        profile_family: debian-preseed
+        cmdline: "auto=true priority=critical vga=788"
+      - id: rescue
+        label: Rescue
+        profile_family: null
+        cmdline: "rescue/enable=true"
+    netboot:
+      kind: debian-installer
+      kernel: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/linux"
+      initrd: "{mirror}/dists/{codename}/main/installer-{arch}/current/images/netboot/debian-installer/{arch}/initrd.gz"
+      staged_kernel: "assets/debian/{version}/{arch}/linux"
+      staged_initrd: "assets/debian/{version}/{arch}/initrd.gz"
+      cmdline: ""
+  - id: stretch
+    version: "9"
+    label: Debian 9 (stretch)
+    codename: stretch
     arches: [amd64, arm64]
     variants:
       - id: netinst

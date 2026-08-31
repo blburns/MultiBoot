@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Install templates — Multi-Netboot{% endblock %}
+{% block content %}
+<p class="text-muted">Unattended install files (preseed, autoinstall, kickstart). Site-specific settings live on each site under What PXE offers.</p>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">New template</h3></div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">New ID</label>
+        <input class="form-control" id="nt-id" placeholder="lab-preseed">
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Copy from</label>
+        <select class="form-select" id="nt-from">
+          {% for id, p in defs.items() %}
+          <option value="{{ id }}">{{ p.label }} ({{ id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-primary w-100" id="btn-copy-profile">Create</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% for id, p in defs.items() %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">{{ p.label }} <code class="fs-6">{{ id }}</code></h3>
+    <div class="card-tools">
+      <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#lib-{{ id }}">Edit</button>
+      <button class="btn btn-sm btn-outline-danger btn-del-profile" data-id="{{ id }}">Delete</button>
+    </div>
+  </div>
+  <div class="collapse" id="lib-{{ id }}">
+    <div class="card-body">
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="form-label">Name</label>
+          <input class="form-control p-label" data-id="{{ id }}" value="{{ p.label }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Family</label>
+          <input class="form-control p-family" data-id="{{ id }}" value="{{ p.family }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Output file</label>
+          <input class="form-control p-filename" data-id="{{ id }}" value="{{ p.outputs[0].filename if p.outputs else '' }}">
+        </div>
+      </div>
+      <input type="hidden" class="p-outputs" data-id="{{ id }}" value='{{ profile_docs[id].meta.outputs | tojson }}'>
+      <input type="hidden" class="p-defaults" data-id="{{ id }}" value='{{ profile_docs[id].meta.defaults | tojson }}'>
+      {% for tname, tbody in profile_docs[id].templates.items() %}
+      <label class="form-label"><code>{{ tname }}</code></label>
+      <textarea class="form-control mn-editor mb-2 profile-tmpl" data-id="{{ id }}" data-template="{{ tname }}" rows="12">{{ tbody }}</textarea>
+      {% endfor %}
+      <button class="btn btn-primary btn-save-profile" data-id="{{ id }}">Save template</button>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById("btn-copy-profile")?.addEventListener("click", async () => {
+  const id = document.getElementById("nt-id").value.trim();
+  const from = document.getElementById("nt-from").value;
+  if (!id) return flash("ID required", false);
+  const src = await api(`/api/v1/profiles/${from}`);
+  if (!src) return;
+  src.id = id;
+  src.label = id;
+  const r = await api("/api/v1/profiles", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(src),
+  });
+  if (r) location.reload();
+});
+
+document.querySelectorAll(".btn-save-profile").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const id = btn.dataset.id;
+    let outputs;
+    try { outputs = JSON.parse(document.querySelector(`.p-outputs[data-id="${id}"]`).value); }
+    catch (e) { return flash("Invalid outputs", false); }
+    const filename = document.querySelector(`.p-filename[data-id="${id}"]`).value;
+    if (outputs[0] && filename) outputs[0].filename = filename;
+    const templates = {};
+    document.querySelectorAll(`.profile-tmpl[data-id="${id}"]`).forEach((ta) => {
+      templates[ta.dataset.template] = ta.value;
+    });
+    let defaults = {};
+    try { defaults = JSON.parse(document.querySelector(`.p-defaults[data-id="${id}"]`).value); }
+    catch (e) { defaults = {}; }
+    const r = await api(`/api/v1/profiles/${id}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        id,
+        family: document.querySelector(`.p-family[data-id="${id}"]`).value,
+        label: document.querySelector(`.p-label[data-id="${id}"]`).value,
+        outputs,
+        defaults,
+        templates,
+      }),
+    });
+    if (r) flash("Saved " + id, true);
+  });
+});
+
+document.querySelectorAll(".btn-del-profile").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete template " + btn.dataset.id + "?")) return;
+    const r = await api(`/api/v1/profiles/${btn.dataset.id}`, {method: "DELETE"});
+    if (r) location.reload();
+  });
+});
+</script>
+{% endblock %}

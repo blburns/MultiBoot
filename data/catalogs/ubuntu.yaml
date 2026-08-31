@@ -4,6 +4,56 @@ family: subiquity
 mirror_key: ubuntu
 menu_order: 20
 releases:
+  - id: "26.04"
+    version: "26.04"
+    label: Ubuntu 26.04 LTS (resolute)
+    codename: resolute
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: &ubuntu_live
+      kind: live-server
+      kernel: "{mirror}/ubuntu-{version}-live-server-{arch}/casper/vmlinuz"
+      initrd: "{mirror}/ubuntu-{version}-live-server-{arch}/casper/initrd"
+      staged_kernel: "assets/ubuntu/{version}/{arch}/vmlinuz"
+      staged_initrd: "assets/ubuntu/{version}/{arch}/initrd"
+      cmdline: ""
+  - id: "25.10"
+    version: "25.10"
+    label: Ubuntu 25.10 (questing)
+    codename: questing
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "25.04"
+    version: "25.04"
+    label: Ubuntu 25.04 (plucky)
+    codename: plucky
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "24.10"
+    version: "24.10"
+    label: Ubuntu 24.10 (oracular)
+    codename: oracular
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
   - id: "24.04"
     version: "24.04"
     label: Ubuntu 24.04 LTS (noble)
@@ -14,10 +64,136 @@ releases:
         label: Server (autoinstall)
         profile_family: ubuntu-autoinstall
         cmdline: "autoinstall"
-    netboot:
-      kind: live-server
-      kernel: "{mirror}/ubuntu-{version}-live-server-{arch}/casper/vmlinuz"
-      initrd: "{mirror}/ubuntu-{version}-live-server-{arch}/casper/initrd"
-      staged_kernel: "assets/ubuntu/{version}/{arch}/vmlinuz"
-      staged_initrd: "assets/ubuntu/{version}/{arch}/initrd"
-      cmdline: ""
+    netboot: *ubuntu_live
+  - id: "23.10"
+    version: "23.10"
+    label: Ubuntu 23.10 (mantic)
+    codename: mantic
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "23.04"
+    version: "23.04"
+    label: Ubuntu 23.04 (lunar)
+    codename: lunar
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "22.10"
+    version: "22.10"
+    label: Ubuntu 22.10 (kinetic)
+    codename: kinetic
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "22.04"
+    version: "22.04"
+    label: Ubuntu 22.04 LTS (jammy)
+    codename: jammy
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "21.10"
+    version: "21.10"
+    label: Ubuntu 21.10 (impish)
+    codename: impish
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "21.04"
+    version: "21.04"
+    label: Ubuntu 21.04 (hirsute)
+    codename: hirsute
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "20.10"
+    version: "20.10"
+    label: Ubuntu 20.10 (groovy)
+    codename: groovy
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "20.04"
+    version: "20.04"
+    label: Ubuntu 20.04 LTS (focal)
+    codename: focal
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "19.10"
+    version: "19.10"
+    label: Ubuntu 19.10 (eoan)
+    codename: eoan
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "19.04"
+    version: "19.04"
+    label: Ubuntu 19.04 (disco)
+    codename: disco
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "18.10"
+    version: "18.10"
+    label: Ubuntu 18.10 (cosmic)
+    codename: cosmic
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live
+  - id: "18.04"
+    version: "18.04"
+    label: Ubuntu 18.04 LTS (bionic)
+    codename: bionic
+    arches: [amd64, arm64]
+    variants:
+      - id: live-server
+        label: Server (autoinstall)
+        profile_family: ubuntu-autoinstall
+        cmdline: "autoinstall"
+    netboot: *ubuntu_live

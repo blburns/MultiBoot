@@ -1,0 +1,561 @@
+{% extends "base.html" %}
+{% block title %}{{ site.label }} — Multi-Netboot{% endblock %}
+{% block content %}
+<ul class="nav nav-tabs mn-hub-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if tab == 'network' %}active{% endif %}" href="/sites/{{ site.id }}?tab=network">Network</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'offers' %}active{% endif %}" href="/sites/{{ site.id }}?tab=offers">What PXE offers</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'machines' %}active{% endif %}" href="/sites/{{ site.id }}?tab=machines">Machines</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'publish' %}active{% endif %}" href="/sites/{{ site.id }}?tab=publish">Publish</a></li>
+</ul>
+
+{% if tab == 'network' %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Network</h3></div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Name</label>
+        <input class="form-control" id="f-label" value="{{ site.label }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">How machines get an address</label>
+        <select class="form-select" id="f-topo">
+          <option value="A" {% if site.topology == "A" %}selected{% endif %}>This appliance serves DHCP</option>
+          <option value="B" {% if site.topology == "B" %}selected{% endif %}>Existing DHCP on the network</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Boot files URL</label>
+        <input class="form-control" id="f-http" value="{{ site.http_base_url }}">
+      </div>
+    </div>
+    <div id="dhcp-fields" class="row g-3 mt-1">
+      <div class="col-md-3">
+        <label class="form-label">Subnet</label>
+        <input class="form-control" id="dhcp-network" value="{{ site.dhcp.network if site.dhcp else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Range start</label>
+        <input class="form-control" id="dhcp-start" value="{{ site.dhcp.range_start if site.dhcp else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Range end</label>
+        <input class="form-control" id="dhcp-end" value="{{ site.dhcp.range_end if site.dhcp else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Gateway</label>
+        <input class="form-control" id="dhcp-gw" value="{{ site.dhcp.gateway if site.dhcp else '' }}">
+      </div>
+    </div>
+    <div class="mt-3 mn-primary-actions">
+      <button class="btn btn-primary" id="btn-save-network">Save network</button>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#adv-net">Advanced</button>
+  </div>
+  <div class="collapse" id="adv-net">
+    <div class="card-body">
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="form-label">Menu title</label>
+          <input class="form-control" id="f-menu-title" value="{{ site.menu.title }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Timeout (ms)</label>
+          <input class="form-control" id="f-menu-timeout" type="number" value="{{ site.menu.timeout_ms }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">HTTP listen</label>
+          <input class="form-control" id="http-listen" value="{{ site.http.listen | join(', ') }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">TFTP root</label>
+          <input class="form-control" id="tftp-root" value="{{ site.tftp.root_directory }}">
+        </div>
+      </div>
+      <label class="form-label">Full overlay (rare)</label>
+      <textarea class="form-control mn-editor" id="site-json" rows="16">{{ site_doc | tojson(indent=2) }}</textarea>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if tab == 'offers' %}
+<p class="text-muted">Turn on the operating systems this site should offer at PXE, pick a download mirror, and choose an install template.</p>
+{% for o in offers %}
+<div class="card offer-card" data-vendor="{{ o.vendor }}" data-release="{{ o.release }}" data-variant="{{ o.variant }}" data-mirror-key="{{ o.mirror_key }}" data-arches="{{ o.arches | join(',') }}" data-family="{{ o.profile_family or '' }}">
+  <div class="card-header">
+    <div class="form-check mb-0">
+      <input class="form-check-input offer-on" type="checkbox" id="on-{{ loop.index }}" {% if o.enabled %}checked{% endif %}>
+      <label class="form-check-label" for="on-{{ loop.index }}">
+        <strong>{{ o.vendor_label }}</strong> {{ o.release_label }} — {{ o.variant_label }}
+        <span class="text-muted">{{ o.arches | join(', ') }}</span>
+      </label>
+    </div>
+  </div>
+  <div class="card-body offer-body {% if not o.enabled %}d-none{% endif %}">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Download packages from</label>
+        <select class="form-select offer-mirror">
+          <option value="">Choose a mirror</option>
+          {% for mid in mirror_ids %}
+          <option value="{{ mid }}" {% if mid == o.mirror_id %}selected{% endif %}>{{ mid }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Install template</label>
+        <select class="form-select offer-profile">
+          <option value="">None (boot only)</option>
+          {% for pid, p in defs.items() %}
+          <option value="{{ pid }}" {% if pid == o.profile %}selected{% endif %}>{{ p.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Name on this site</label>
+        <input class="form-control offer-instance" value="{{ o.instance }}">
+      </div>
+    </div>
+    <label class="form-label mt-3">Install settings</label>
+    <table class="table table-sm mn-table offer-vars">
+      <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+      <tbody>
+      {% for row in o.var_rows %}
+        <tr>
+          <td><input class="form-control form-control-sm var-k" value="{{ row.key }}"></td>
+          <td><input class="form-control form-control-sm var-v" value="{{ row.value }}"></td>
+        </tr>
+      {% else %}
+        <tr>
+          <td><input class="form-control form-control-sm var-k" placeholder="hostname"></td>
+          <td><input class="form-control form-control-sm var-v" placeholder="pxe-host"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button class="btn btn-sm btn-outline-secondary btn-add-var" type="button">Add setting</button>
+  </div>
+</div>
+{% else %}
+<p class="text-muted">No operating systems in the catalog yet. Add one under Catalog.</p>
+{% endfor %}
+<div class="mn-primary-actions mb-4">
+  <button class="btn btn-primary" id="btn-save-offers">Save PXE offers</button>
+  <button class="btn btn-outline-secondary" id="btn-preview">Preview install files</button>
+</div>
+<pre class="mn-preview d-none" id="preview"></pre>
+{% endif %}
+
+{% if tab == 'machines' %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Register a machine</h3></div>
+  <div class="card-body">
+    <p class="text-muted">PXE shows the shared menu until you deploy.</p>
+    <div class="row g-3">
+      <div class="col-md-2"><label class="form-label">ID</label><input class="form-control" id="en-id" placeholder="node-03"></div>
+      <div class="col-md-2"><label class="form-label">Hostname</label><input class="form-control" id="en-host"></div>
+      <div class="col-md-3"><label class="form-label">MAC</label><input class="form-control" id="en-mac" placeholder="aa:bb:cc:dd:ee:03"></div>
+      <div class="col-md-2"><label class="form-label">IPv4</label><input class="form-control" id="en-ipv4" placeholder="optional"></div>
+      <div class="col-md-1"><label class="form-label">Arch</label><input class="form-control" id="en-arch" value="amd64"></div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100" id="btn-enlist">Enlist</button></div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Deploy</h3></div>
+  <div class="card-body">
+    <p class="text-muted">That machine then boots the chosen offer instead of the shared menu.</p>
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Machine</label>
+        <select class="form-select" id="dp-machine">
+          {% for m in machines %}
+          <option value="{{ m.id }}">{{ m.id }} ({{ m.status }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">PXE offer</label>
+        <select class="form-select" id="dp-offer">
+          {% for o in offers if o.enabled %}
+          <option value="{{ o.vendor }}|{{ o.release }}|{{ o.variant }}|{{ o.instance }}|{{ o.arches[0] }}">
+            {{ o.vendor_label }} {{ o.release_label }} — {{ o.variant_label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Arch</label>
+        <select class="form-select" id="dp-arch">
+          <option value="amd64">amd64</option>
+          <option value="arm64">arm64</option>
+        </select>
+      </div>
+      <div class="col-md-2"><button class="btn btn-primary w-100" id="btn-deploy">Deploy</button></div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Inventory</h3>
+    <span class="text-muted">{{ machines|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 mn-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Hostname</th><th>MAC</th><th>IPv4</th><th>Status</th><th>Image</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for m in machines %}
+          <tr>
+            <td><code>{{ m.id }}</code></td>
+            <td>{{ m.hostname }}</td>
+            <td class="text-nowrap"><code>{{ m.mac }}</code></td>
+            <td>{% if m.ipv4 %}<code>{{ m.ipv4 }}</code>{% else %}—{% endif %}</td>
+            <td>{{ m.status }}</td>
+            <td>{% if m.assignment %}{{ m.assignment.vendor }} {{ m.assignment.release }} {{ m.assignment.variant }}{% else %}—{% endif %}</td>
+            <td class="text-nowrap">
+              {% if m.status == 'deploying' %}
+              <button class="btn btn-sm btn-outline-success btn-complete" data-id="{{ m.id }}">Complete</button>
+              <button class="btn btn-sm btn-outline-danger btn-fail" data-id="{{ m.id }}">Fail</button>
+              {% endif %}
+              {% if m.status in ['allocated', 'deploying', 'deployed', 'failed'] %}
+              <button class="btn btn-sm btn-outline-secondary btn-release" data-id="{{ m.id }}">Release</button>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-muted p-3">No machines enlisted yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if tab == 'publish' %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Publish menu</h3></div>
+  <div class="card-body">
+    <p class="text-muted">Writes the PXE menu this site will serve. Services restart only if you ask.</p>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="restart">
+      <label class="form-check-label" for="restart">Also restart site services</label>
+    </div>
+    <div class="mn-primary-actions">
+      <button class="btn btn-primary" id="btn-apply">Publish menu</button>
+      <button class="btn btn-outline-secondary" id="btn-menu">Preview menu</button>
+      <button class="btn btn-outline-secondary" id="btn-assets">Plan kernel fetch</button>
+    </div>
+    <pre class="mn-preview mt-3 d-none" id="out"></pre>
+  </div>
+</div>
+{% if daemons %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Site services</h3>
+    <div class="card-tools">
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="start" data-site="{{ site.id }}">Start all</button>
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="reload" data-site="{{ site.id }}">Reload all</button>
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="stop" data-site="{{ site.id }}">Stop all</button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0 mn-table">
+      <thead><tr><th>Service</th><th>Running</th><th></th></tr></thead>
+      <tbody>
+      {% for p in daemons %}
+        <tr>
+            <td>{{ p.role or p.name }} <code>{{ p.name }}</code></td>
+          <td>{% if p.running %}yes{% else %}no{% endif %}</td>
+          <td class="text-nowrap">
+            {% if p.enabled %}
+            <button class="btn btn-sm btn-outline-secondary" data-daemon-action="start" data-site="{{ site.id }}" data-name="{{ p.name }}">Start</button>
+            <button class="btn btn-sm btn-outline-secondary" data-daemon-action="stop" data-site="{{ site.id }}" data-name="{{ p.name }}">Stop</button>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Boot files ({{ ready }}/{{ assets|length }} ready)</h3>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0 mn-table">
+      <thead><tr><th>Ready</th><th>OS</th><th>Release</th><th>Arch</th></tr></thead>
+      <tbody>
+      {% for a in assets %}
+        <tr>
+          <td>{% if a.ready %}yes{% else %}no{% endif %}</td>
+          <td>{{ a.vendor }}</td>
+          <td>{{ a.release }}</td>
+          <td>{{ a.arch }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const SITE = {{ site.id | tojson | safe }};
+const TAB = {{ tab | tojson | safe }};
+const SITE_DOC = {{ site_doc | tojson | safe }};
+const OFFERS = {{ offers | tojson | safe }};
+
+function csv(val) { return (val || "").split(",").map((s) => s.trim()).filter(Boolean); }
+function slash24(ip) {
+  const host = (ip || "").replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+  const parts = host.split(".");
+  if (parts.length === 4) {
+    const p = parts.slice(0, 3).join(".");
+    return {network: p + ".0/24", start: p + ".100", end: p + ".200", gw: p + ".1"};
+  }
+  return {network: "192.168.50.0/24", start: "192.168.50.100", end: "192.168.50.200", gw: "192.168.50.1"};
+}
+
+document.querySelectorAll(".offer-on").forEach((box) => {
+  box.addEventListener("change", () => {
+    box.closest(".offer-card").querySelector(".offer-body").classList.toggle("d-none", !box.checked);
+  });
+});
+document.querySelectorAll(".btn-add-var").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tb = btn.closest(".offer-card").querySelector(".offer-vars tbody");
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td><input class="form-control form-control-sm var-k"></td><td><input class="form-control form-control-sm var-v"></td>';
+    tb.appendChild(tr);
+  });
+});
+
+function collectVars(card) {
+  const vars = {};
+  card.querySelectorAll(".offer-vars tbody tr").forEach((tr) => {
+    const k = tr.querySelector(".var-k")?.value.trim();
+    const v = tr.querySelector(".var-v")?.value ?? "";
+    if (!k) return;
+    if (k === "packages") vars[k] = csv(v);
+    else vars[k] = v;
+  });
+  return vars;
+}
+
+document.getElementById("btn-save-offers")?.addEventListener("click", async () => {
+  const body = Object.assign({}, SITE_DOC);
+  const map = Object.assign({}, body.mirror_map || {});
+  const bindings = [];
+  const instances = [];
+  document.querySelectorAll(".offer-card").forEach((card) => {
+    const on = card.querySelector(".offer-on").checked;
+    const mirror = card.querySelector(".offer-mirror").value;
+    const key = card.dataset.mirrorKey;
+    if (mirror) map[key] = mirror;
+    if (!on) return;
+    const instance = card.querySelector(".offer-instance").value.trim();
+    const profile = card.querySelector(".offer-profile").value;
+    if (profile && instance) {
+      const arches = csv(card.dataset.arches);
+      arches.forEach((arch) => {
+        bindings.push({
+          vendor: card.dataset.vendor,
+          release: card.dataset.release,
+          arch,
+          variant: card.dataset.variant,
+          instance,
+        });
+      });
+      instances.push({name: instance, profile, vars: collectVars(card)});
+    }
+  });
+  body.mirror_map = map;
+  const saved = await api(`/api/v1/sites/${SITE}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  if (!saved) return;
+  for (const inst of instances) {
+    if (!inst.profile) continue;
+    const headers = {"Content-Type": "application/json"};
+    if (window.MULTI_NETBOOT_TOKEN) headers["X-Multi-Netboot-Token"] = window.MULTI_NETBOOT_TOKEN;
+    const post = await fetch(`/api/v1/sites/${SITE}/profile-instances`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({name: inst.name, profile: inst.profile, vars: inst.vars}),
+    });
+    if (!post.ok && post.status !== 409) {
+      flash(await post.text(), false);
+      return;
+    }
+    const put = await api(`/api/v1/sites/${SITE}/profile-instances/${inst.name}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({vars: inst.vars}),
+    });
+    if (!put) return;
+  }
+  const bound = await api(`/api/v1/sites/${SITE}/bindings`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({bindings}),
+  });
+  if (bound) flash("Saved PXE offers", true);
+});
+
+document.getElementById("btn-preview")?.addEventListener("click", async () => {
+  const r = await api(`/api/v1/sites/${SITE}/unattended`);
+  if (!r) return;
+  const el = document.getElementById("preview");
+  el.classList.remove("d-none");
+  el.textContent = Object.entries(r.files).map(([k, v]) => `--- ${k} ---\n${v}`).join("\n");
+});
+
+document.getElementById("f-topo")?.addEventListener("change", () => {
+  document.getElementById("dhcp-fields").classList.toggle("d-none", document.getElementById("f-topo").value !== "A");
+});
+if (document.getElementById("f-topo")) {
+  document.getElementById("dhcp-fields").classList.toggle("d-none", document.getElementById("f-topo").value !== "A");
+}
+
+document.getElementById("btn-save-network")?.addEventListener("click", async () => {
+  let body;
+  try { body = JSON.parse(document.getElementById("site-json")?.value || JSON.stringify(SITE_DOC)); }
+  catch (e) { body = Object.assign({}, SITE_DOC); }
+  body.id = SITE;
+  body.label = document.getElementById("f-label").value;
+  body.topology = document.getElementById("f-topo").value;
+  body.http_base_url = document.getElementById("f-http").value;
+  try {
+    body.next_server = new URL(body.http_base_url).hostname;
+  } catch (e) {
+    body.next_server = SITE_DOC.next_server;
+  }
+  if (document.getElementById("f-menu-title")) {
+    body.menu = {
+      title: document.getElementById("f-menu-title").value,
+      timeout_ms: Number(document.getElementById("f-menu-timeout").value) || 8000,
+      default: (body.menu && body.menu.default) || "local",
+    };
+  }
+  if (document.getElementById("http-listen")) {
+    body.http = Object.assign({}, body.http || {}, {listen: csv(document.getElementById("http-listen").value), enabled: true});
+    body.tftp = Object.assign({}, body.tftp || {}, {root_directory: document.getElementById("tftp-root").value, enabled: true});
+  }
+  if (body.topology === "A") {
+    const fb = slash24(body.http_base_url);
+    body.dhcp = Object.assign({}, body.dhcp || {}, {
+      enabled: true,
+      subnet_name: (body.dhcp && body.dhcp.subnet_name) || ("netboot-" + SITE),
+      network: document.getElementById("dhcp-network").value || fb.network,
+      range_start: document.getElementById("dhcp-start").value || fb.start,
+      range_end: document.getElementById("dhcp-end").value || fb.end,
+      gateway: document.getElementById("dhcp-gw").value || fb.gw,
+    });
+  } else if (body.dhcp) {
+    body.dhcp.enabled = false;
+  }
+  const r = await api(`/api/v1/sites/${SITE}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  if (r) flash("Saved network", true);
+});
+
+document.getElementById("btn-enlist")?.addEventListener("click", async () => {
+  const body = {
+    id: document.getElementById("en-id").value || null,
+    hostname: document.getElementById("en-host").value || null,
+    mac: document.getElementById("en-mac").value,
+    ipv4: document.getElementById("en-ipv4").value || null,
+    arch: document.getElementById("en-arch").value || "amd64",
+    ready: true,
+  };
+  if (!body.mac) return flash("MAC is required", false);
+  const r = await api(`/api/v1/sites/${SITE}/machines`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  if (r) location.reload();
+});
+
+document.getElementById("btn-deploy")?.addEventListener("click", async () => {
+  const id = document.getElementById("dp-machine")?.value;
+  const raw = document.getElementById("dp-offer")?.value;
+  if (!id) return flash("Select a machine", false);
+  if (!raw) return flash("Turn on a PXE offer first", false);
+  const [vendor, release, variant, instance] = raw.split("|");
+  const arch = document.getElementById("dp-arch").value || "amd64";
+  const r = await api(`/api/v1/sites/${SITE}/machines/${id}/deploy`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({vendor, release, arch, variant, instance}),
+  });
+  if (r) location.reload();
+});
+
+document.querySelectorAll(".btn-release").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const r = await api(`/api/v1/sites/${SITE}/machines/${btn.dataset.id}/release`, {method: "POST"});
+    if (r) location.reload();
+  });
+});
+document.querySelectorAll(".btn-complete").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const r = await api(`/api/v1/sites/${SITE}/machines/${btn.dataset.id}/complete`, {method: "POST"});
+    if (r) location.reload();
+  });
+});
+document.querySelectorAll(".btn-fail").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const r = await api(`/api/v1/sites/${SITE}/machines/${btn.dataset.id}/fail`, {method: "POST"});
+    if (r) location.reload();
+  });
+});
+
+document.getElementById("btn-apply")?.addEventListener("click", async () => {
+  const restart = document.getElementById("restart").checked;
+  const r = await api(`/api/v1/sites/${SITE}/apply`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({restart}),
+  });
+  if (r) flash(r.note || "Published", r.ok);
+});
+document.getElementById("btn-menu")?.addEventListener("click", async () => {
+  const r = await api(`/api/v1/sites/${SITE}/menu`);
+  if (!r) return;
+  const el = document.getElementById("out");
+  el.classList.remove("d-none");
+  el.textContent = r.files["menu.ipxe"] || "";
+});
+document.getElementById("btn-assets")?.addEventListener("click", async () => {
+  const r = await api(`/api/v1/sites/${SITE}/assets/fetch`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({dry_run: true, bound_only: true}),
+  });
+  if (!r) return;
+  const el = document.getElementById("out");
+  el.classList.remove("d-none");
+  el.textContent = JSON.stringify(r.plans, null, 2);
+});
+</script>
+{% endblock %}

@@ -1,23 +1,98 @@
 {% extends "base.html" %}
 {% block title %}Sites — Multi-Netboot{% endblock %}
 {% block content %}
-{% for s in sites %}
 <div class="card">
-  <div class="card-header">
-    <h3 class="card-title"><code>{{ s.id }}</code> {{ s.label }}
-      <span class="badge bg-{% if s.topology == 'A' %}info{% else %}secondary{% endif %}">topology {{ s.topology }}</span>
-    </h3>
-  </div>
+  <div class="card-header"><h3 class="card-title">Create site</h3></div>
   <div class="card-body">
-    <p>HTTP <code>{{ s.http_base_url }}</code> · next-server <code>{{ s.next_server }}</code></p>
-    <p class="mb-1">Mirrors</p>
-    <ul>
-      {% for k, v in s.mirror_map.items() %}
-      <li><code>{{ k }}</code> → <code>{{ v }}</code></li>
-      {% endfor %}
-    </ul>
-    <p class="mb-0"><a href="/apply?site={{ s.id }}">Apply this site</a></p>
+    <div class="row g-3">
+      <div class="col-md-2">
+        <label class="form-label">ID</label>
+        <input class="form-control" id="ns-id" placeholder="dc2">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Name</label>
+        <input class="form-control" id="ns-label" placeholder="Datacenter 2">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Appliance IP</label>
+        <input class="form-control" id="ns-ip" placeholder="10.0.0.10">
+      </div>
+      <div class="col-md-4 d-flex align-items-end">
+        <div class="form-check mb-2 me-3">
+          <input class="form-check-input" type="checkbox" id="ns-dhcp" checked>
+          <label class="form-check-label" for="ns-dhcp">This appliance serves DHCP</label>
+        </div>
+        <button class="btn btn-primary" id="btn-create-site">Create site</button>
+      </div>
+    </div>
   </div>
 </div>
-{% endfor %}
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Sites</h3></div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0 mn-table">
+      <thead>
+        <tr>
+          <th>Site</th>
+          <th>Addressing</th>
+          <th>Setup</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in sites %}
+        <tr>
+          <td>
+            <a href="/sites/{{ c.site.id }}"><strong>{{ c.site.label }}</strong></a>
+            <code>{{ c.site.id }}</code>
+          </td>
+          <td>{% if c.site.topology == "A" %}Appliance DHCP{% else %}Existing DHCP{% endif %}</td>
+          <td>
+            {% if c.has_mirrors %}mirrors{% else %}no mirrors{% endif %}
+            · {% if c.has_offers %}{{ c.site.bindings|length }} offers{% else %}no offers{% endif %}
+            · {{ c.machine_count }} machines
+          </td>
+          <td class="text-nowrap">
+            <a class="btn btn-sm btn-primary" href="/sites/{{ c.site.id }}">Open</a>
+            <button class="btn btn-sm btn-outline-danger btn-del-site" data-site="{{ c.site.id }}">Delete</button>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="text-muted p-3">No sites yet</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById("btn-create-site")?.addEventListener("click", async () => {
+  const id = document.getElementById("ns-id").value.trim();
+  const ip = document.getElementById("ns-ip").value.trim();
+  if (!id) return flash("Site id required", false);
+  if (!ip) return flash("Appliance IP required", false);
+  const dhcp = document.getElementById("ns-dhcp").checked;
+  const r = await api("/api/v1/sites", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      id,
+      label: document.getElementById("ns-label").value || id,
+      topology: dhcp ? "A" : "B",
+      http_base_url: "http://" + ip + "/netboot",
+      next_server: ip,
+    }),
+  });
+  if (r) location.href = `/sites/${r.id}`;
+});
+document.querySelectorAll(".btn-del-site").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete site " + btn.dataset.site + "?")) return;
+    const r = await api(`/api/v1/sites/${btn.dataset.site}`, {method: "DELETE"});
+    if (r) location.reload();
+  });
+});
+</script>
 {% endblock %}

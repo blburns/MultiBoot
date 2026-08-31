@@ -46,6 +46,32 @@ def load_mirror_catalog(path=None) -> MirrorCatalog:
     return MirrorCatalog.model_validate(raw)
 
 
+def save_mirror_catalog(catalog: MirrorCatalog, path=None) -> None:
+    from multi_netboot.yamlutil import atomic_yaml
+
+    p = path or mirrors_path()
+    atomic_yaml(p, catalog.model_dump(mode="json", exclude_none=True))
+
+
+def put_mirror(mirror_id: str, definition: MirrorDef, path=None) -> MirrorCatalog:
+    from multi_netboot.yamlutil import require_id
+
+    require_id(mirror_id, what="mirror")
+    cat = load_mirror_catalog(path)
+    cat.mirrors[mirror_id] = definition
+    save_mirror_catalog(cat, path)
+    return cat
+
+
+def delete_mirror(mirror_id: str, path=None) -> MirrorCatalog:
+    cat = load_mirror_catalog(path)
+    if mirror_id not in cat.mirrors:
+        raise KeyError(f"unknown mirror id: {mirror_id}")
+    del cat.mirrors[mirror_id]
+    save_mirror_catalog(cat, path)
+    return cat
+
+
 def rpm_arch(arch: str) -> str:
     return RPM_ARCH.get(arch, arch)
 

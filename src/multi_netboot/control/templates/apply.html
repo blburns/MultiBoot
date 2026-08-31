@@ -1,33 +1,107 @@
 {% extends "base.html" %}
 {% block title %}Apply — Multi-Netboot{% endblock %}
 {% block content %}
-<div class="mb-3">
+<div class="mb-3 mn-site-pills">
   {% for sid in site_ids %}
-    <a class="btn btn-sm {% if sid == site_id %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="/apply?site={{ sid }}">{{ sid }}</a>
+    <a class="btn btn-sm {% if sid == site_id %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="/apply?site={{ sid }}">
+      <i class="fas fa-server me-1"></i>{{ sid }}
+    </a>
   {% endfor %}
 </div>
 {% if site %}
 <div class="card">
-  <div class="card-header"><h3 class="card-title">{{ site.label }} <span class="badge bg-secondary">{{ site.topology }}</span></h3></div>
+  <div class="card-header">
+    <h3 class="card-title"><i class="fas fa-play me-2"></i>{{ site.label }}</h3>
+    <div class="card-tools">
+      <span class="badge bg-secondary">{{ site.topology }}</span>
+    </div>
+  </div>
   <div class="card-body">
-    <p>Render writes generated configs under <code>var/sites/{{ site.id }}/</code>. Daemons restart only if you check restart <em>and</em> <code>MULTI_NETBOOT_ALLOW_CONTROL=1</code>.</p>
+    <p>
+      Render writes generated configs under <code>var/sites/{{ site.id }}/</code>.
+      Daemons restart only if you check restart <em>and</em> <code>MULTI_NETBOOT_ALLOW_CONTROL=1</code>.
+    </p>
     <div class="form-check mb-3">
       <input class="form-check-input" type="checkbox" id="restart">
-      <label class="form-check-label" for="restart">Restart supervised daemons on apply</label>
+      <label class="form-check-label" for="restart">
+        <i class="fas fa-sync-alt me-1"></i>Restart supervised daemons on apply
+      </label>
     </div>
-    <button class="btn btn-primary" id="btn-apply">Apply</button>
-    <button class="btn btn-outline-secondary" id="btn-menu">Preview menu.ipxe</button>
+    <button class="btn btn-primary" id="btn-apply">
+      <i class="fas fa-play me-1"></i>Apply
+    </button>
+    <button class="btn btn-outline-secondary" id="btn-menu">
+      <i class="fas fa-code me-1"></i>Preview menu.ipxe
+    </button>
+    <button class="btn btn-outline-secondary" id="btn-assets">
+      <i class="fas fa-download me-1"></i>Plan kernel/initrd fetch
+    </button>
     <pre class="mn-preview mt-3 d-none" id="out"></pre>
   </div>
 </div>
+{% if daemons %}
 <div class="card">
-  <div class="card-header"><h3 class="card-title">Asset readiness ({{ ready }}/{{ assets|length }} present in runtime tree)</h3></div>
+  <div class="card-header">
+    <h3 class="card-title"><i class="fas fa-cogs me-2"></i>Site services</h3>
+    <div class="card-tools text-nowrap">
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="start" data-site="{{ site.id }}">Start all</button>
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="reload" data-site="{{ site.id }}">Reload all</button>
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="stop" data-site="{{ site.id }}">Stop all</button>
+    </div>
+  </div>
   <div class="card-body p-0">
-    <table class="table table-sm mb-0">
-      <thead><tr><th>Vendor</th><th>Release</th><th>Arch</th><th>Staged kernel</th></tr></thead>
+    <div class="table-responsive">
+    <table class="table table-sm table-hover table-striped mb-0 mn-table">
+      <thead>
+        <tr>
+          <th>Daemon</th>
+          <th>Role</th>
+          <th>Listen</th>
+          <th>Running</th>
+          <th>PID</th>
+          <th>Note</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in daemons %}
+        <tr>
+          <td class="text-nowrap"><code>{{ p.name }}</code></td>
+          <td>{{ p.role or "" }}</td>
+          <td class="text-nowrap">{% if p.listen %}<code>{{ p.listen }}</code>{% else %}—{% endif %}</td>
+          <td class="text-nowrap">{% if p.running %}yes{% else %}no{% endif %}</td>
+          <td class="text-nowrap">{% if p.pid %}{{ p.pid }}{% else %}—{% endif %}</td>
+          <td>{{ p.note or "—" }}</td>
+          <td class="text-nowrap">
+            {% if p.enabled %}
+            <button class="btn btn-sm btn-outline-secondary" data-daemon-action="start" data-site="{{ site.id }}" data-name="{{ p.name }}">Start</button>
+            <button class="btn btn-sm btn-outline-secondary" data-daemon-action="reload" data-site="{{ site.id }}" data-name="{{ p.name }}">Reload</button>
+            <button class="btn btn-sm btn-outline-secondary" data-daemon-action="stop" data-site="{{ site.id }}" data-name="{{ p.name }}">Stop</button>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fas fa-hdd me-1"></i>
+      Asset readiness ({{ ready }}/{{ assets|length }} present in runtime tree)
+    </h3>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+    <table class="table table-sm table-hover table-striped mb-0 mn-table">
+      <thead><tr><th>Ready</th><th>Vendor</th><th>Release</th><th>Arch</th><th>Staged kernel</th></tr></thead>
       <tbody>
       {% for a in assets %}
         <tr>
+          <td class="text-nowrap">{% if a.ready %}yes{% else %}no{% endif %}</td>
           <td>{{ a.vendor }}</td>
           <td>{{ a.release }}</td>
           <td>{{ a.arch }}</td>
@@ -36,15 +110,16 @@
       {% endfor %}
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 {% else %}
-<p class="text-muted">Unknown site.</p>
+<p class="text-muted"><i class="fas fa-exclamation-triangle me-1"></i>Unknown site.</p>
 {% endif %}
 {% endblock %}
 {% block extra_scripts %}
 <script>
-const SITE = {{ site_id | tojson }};
+const SITE = {{ site_id | tojson | safe }};
 document.getElementById("btn-apply")?.addEventListener("click", async () => {
   const restart = document.getElementById("restart").checked;
   const r = await api(`/api/v1/sites/${SITE}/apply`, {
@@ -60,6 +135,17 @@ document.getElementById("btn-menu")?.addEventListener("click", async () => {
   const el = document.getElementById("out");
   el.classList.remove("d-none");
   el.textContent = r.files["menu.ipxe"] || "";
+});
+document.getElementById("btn-assets")?.addEventListener("click", async () => {
+  const r = await api(`/api/v1/sites/${SITE}/assets/fetch`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({dry_run: true, bound_only: true}),
+  });
+  if (!r) return;
+  const el = document.getElementById("out");
+  el.classList.remove("d-none");
+  el.textContent = JSON.stringify(r.plans, null, 2);
 });
 </script>
 {% endblock %}

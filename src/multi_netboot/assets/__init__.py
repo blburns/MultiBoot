@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 from multi_netboot.catalog import VendorCatalog
 from multi_netboot.catalog.load import load_catalogs
+from multi_netboot.machines import Machine, load_machines
 from multi_netboot.menu.compile import format_netboot
 from multi_netboot.mirrors import resolve_for_release
 from multi_netboot.site import SiteConfig
@@ -92,3 +95,77 @@ def scan_http_tree(site: SiteConfig, http_netboot_root: Path) -> list[AssetStatu
         if row.initrd_present:
             row.initrd_sha256 = _sha256(i)
     return rows
+
+
+@dataclass
+class FetchPlan:
+    vendor: str
+    release: str
+    arch: str
+    kind: str
+    url: str
+    dest: str
+    status: str
+    note: str = ""
+
+
+def _bound_keys(site: SiteConfig, machines: list[Machine] | None) -> set[tuple[str, str, str]]:
+    keys = {(b.vendor, b.release, b.arch) for b in site.bindings}
+    for m in machines or []:
+        if m.assignment:
+            keys.add((m.assignment.vendor, m.assignment.release, m.assignment.arch))
+    return keys
+
+
+def fetch_assets(
+    site: SiteConfig,
+    dest_root: Path,
+    *,
+    dry_run: bool = True,
+    bound_only: bool = True,
+    machines: list[Machine] | None = None,
+) -> list[FetchPlan]:
+    """Copy kernel/initrd from catalog URLs into the HTTP netboot tree.
+
+    Tests and default CLI use dry_run. Live fetch is operator-initiated.
+    """
+    if machines is None:
+        machines = load_machines(site.id)
+    bound = _bound_keys(site, machines)
+    plans: list[FetchPlan] = []
+    for row in expected_assets(site):
+        if bound_only and (row.vendor, row.release, row.arch) not in bound:
+            continue
+        for kind, url, rel in (
+            ("kernel", row.source_kernel, row.staged_kernel),
+            ("initrd", row.source_initrd, row.staged_initrd),
+        ):
+            target = dest_root / rel
+            plan = FetchPlan(
+                vendor=row.vendor,
+                release=row.release,
+                arch=row.arch,
+                kind=kind,
+                url=url,
+                dest=str(target),
+                status="would-fetch",
+            )
+            if target.is_file():
+                plan.status = "present"
+                plan.note = "already staged"
+                plans.append(plan)
+                continue
+            if dry_run:
+                plan.status = "would-fetch"
+                plans.append(plan)
+                continue
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with urllib.request.urlopen(url, timeout=120) as resp, target.open("wb") as out:
+                    shutil.copyfileobj(resp, out)
+                plan.status = "fetched"
+            except OSError as exc:
+                plan.status = "error"
+                plan.note = str(exc)
+            plans.append(plan)
+    return plans

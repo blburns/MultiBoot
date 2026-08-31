@@ -1,3 +1,48 @@
+.mn-brand-icon {
+  font-size: 1.15rem;
+  width: 2rem;
+  text-align: center;
+  color: #c2c7d0;
+  margin-left: 0.35rem;
+  margin-right: 0.15rem;
+}
+.brand-link { display: flex; align-items: center; }
+.nav-sidebar .nav-link p { display: inline; margin: 0; }
+.nav-sidebar .nav-icon { width: 1.6rem; text-align: center; }
+
+.content .card { margin-bottom: 1rem; }
+.content .card-title { font-size: 1.05rem; }
+.content .card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.content .card-header .card-title { margin: 0; }
+
+.mn-table { width: 100%; }
+.mn-table th,
+.mn-table td {
+  vertical-align: middle;
+  padding: 0.5rem 0.75rem;
+}
+.mn-table thead th {
+  background: #f4f6f9;
+  border-bottom: 1px solid #dee2e6;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.mn-table code {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.mn-url {
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.mn-col-release { width: 32%; }
+.mn-col-version { width: 12%; }
+.mn-col-arch { width: 22%; }
+.mn-col-variant { width: 34%; }
+.mn-col-id { width: 22%; }
+.mn-col-type { width: 12%; }
+
 .mn-preview {
   max-height: 70vh;
   overflow: auto;
@@ -7,4 +52,38 @@
   border-radius: 0.25rem;
   font-size: 0.85rem;
 }
-.mn-vars { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem; }
+.mn-vars {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85rem;
+}
+.mn-editor {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  min-height: 14rem;
+}
+.mn-table .badge { font-weight: 500; }
+.content-wrapper { min-height: calc(100vh - 3.5rem); }
+
+.small-box .icon > i { font-size: 70px; }
+
+body.dark-mode .main-header { background: #343a40; }
+body.dark-mode .content-wrapper { background: #3f474e; color: #f8f9fa; }
+body.dark-mode .mn-table thead th { background: #343a40; color: #f8f9fa; border-color: #4b545c; }
+body.dark-mode .card { background: #454d55; color: #f8f9fa; }
+.mn-hub-tabs .nav-link {
+  font-weight: 500;
+  padding: 0.7rem 1.15rem;
+  color: inherit;
+}
+.mn-hub-tabs .nav-link.active {
+  font-weight: 600;
+  border-bottom: 2px solid #0d6efd;
+  background: transparent;
+}
+.content .form-label { font-weight: 500; margin-bottom: 0.35rem; }
+.mn-primary-actions .btn { padding: 0.45rem 1.15rem; }
+.mn-checklist li { padding: 0.15rem 0; }
+.offer-card .card-header { border-bottom: none; }
+.content .form-control, .content .form-select { min-height: 2.4rem; }
+
+body.dark-mode .mn-hub-tabs .nav-link.active { border-bottom-color: #6ea8fe; }

@@ -2,34 +2,59 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from multi_netboot.catalog.load import load_catalogs
 from multi_netboot.daemons.generate import write_daemon_configs
+from multi_netboot.machines import load_machines
 from multi_netboot.menu.compile import compile_menus
-from multi_netboot.profiles import render_site_unattended
+from multi_netboot.profiles import render_machine_unattended, render_site_unattended
 from multi_netboot.site import SiteConfig, load_secrets
+
+
+def _prune_dir(directory: Path, keep_names: set[str]) -> None:
+    if not directory.is_dir():
+        return
+    for child in directory.iterdir():
+        if child.name in keep_names:
+            continue
+        if child.is_file():
+            child.unlink()
+        elif child.is_dir():
+            shutil.rmtree(child)
 
 
 def render_site(site: SiteConfig, dest: Path, *, who: str = "cli") -> dict[str, Path]:
     dest.mkdir(parents=True, exist_ok=True)
     catalogs = load_catalogs()
-    written = write_daemon_configs(site, dest)
+    machines = load_machines(site.id)
+    written = write_daemon_configs(site, dest, machines=machines)
 
     http_root = dest / "http-root" / "netboot"
     http_root.mkdir(parents=True, exist_ok=True)
-    menus = compile_menus(site, catalogs)
+    menus = compile_menus(site, catalogs, machines=machines)
     menus.write(http_root)
     written["boot.ipxe"] = http_root / "boot.ipxe"
     written["menu.ipxe"] = http_root / "menu.ipxe"
+    keep_mac = {Path(rel).name for rel in menus.files if rel.startswith("by-mac/")}
+    _prune_dir(http_root / "by-mac", keep_mac)
 
     secrets = load_secrets(site.id)
     unattended = render_site_unattended(site, catalogs=catalogs, secrets=secrets)
+    for machine in machines:
+        unattended.update(
+            render_machine_unattended(
+                site, machine, catalogs=catalogs, secrets=secrets
+            )
+        )
     for rel, text in unattended.items():
         path = http_root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         written[rel] = path
+    keep_unatt = {m.id for m in machines if m.status == "deploying" and m.assignment}
+    _prune_dir(http_root / "unattended" / "machines", keep_unatt)
 
     tftp_root = dest / "tftp-root"
     tftp_root.mkdir(parents=True, exist_ok=True)

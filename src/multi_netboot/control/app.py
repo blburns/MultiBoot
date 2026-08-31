@@ -12,6 +12,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from multi_netboot import __version__
 from multi_netboot.control.api import router as api_router
+from multi_netboot.control.editors import router as editors_router
 from multi_netboot.control.views import router as views_router
 
 _DIR = Path(__file__).resolve().parent
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Multi-Netboot", version=__version__)
     app.add_middleware(TokenAuthMiddleware)
     app.include_router(api_router, prefix="/api/v1")
+    app.include_router(editors_router, prefix="/api/v1")
     app.include_router(views_router)
     static_dir = _DIR / "static"
     if static_dir.is_dir():

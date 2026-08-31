@@ -1,76 +1,59 @@
 {% extends "base.html" %}
-{% block title %}Overview — Multi-Netboot{% endblock %}
+{% block title %}Home — Multi-Netboot{% endblock %}
 {% block content %}
+<p class="text-muted">Pick a site to manage network, PXE offers, machines, and publish.</p>
 <div class="row">
-  <div class="col-md-3 col-sm-6">
-    <div class="small-box bg-info">
-      <div class="inner"><h3>{{ vendor_count }}</h3><p>Vendors</p></div>
-      <div class="icon"><i class="fas fa-sitemap"></i></div>
-      <a href="/catalog" class="small-box-footer">Catalog <i class="fas fa-arrow-circle-right"></i></a>
-    </div>
-  </div>
-  <div class="col-md-3 col-sm-6">
-    <div class="small-box bg-success">
-      <div class="inner"><h3>{{ profile_count }}</h3><p>Unattended profiles</p></div>
-      <div class="icon"><i class="fas fa-file-alt"></i></div>
-      <a href="/profiles" class="small-box-footer">Profiles <i class="fas fa-arrow-circle-right"></i></a>
-    </div>
-  </div>
-  <div class="col-md-3 col-sm-6">
-    <div class="small-box bg-secondary">
-      <div class="inner"><h3>{{ sites|length }}</h3><p>Sites</p></div>
-      <div class="icon"><i class="fas fa-server"></i></div>
-      <a href="/sites" class="small-box-footer">Sites <i class="fas fa-arrow-circle-right"></i></a>
-    </div>
-  </div>
-  <div class="col-md-3 col-sm-6">
-    <div class="small-box bg-warning">
-      <div class="inner"><h3>{{ audit|length }}</h3><p>Recent audit events</p></div>
-      <div class="icon"><i class="fas fa-history"></i></div>
-    </div>
-  </div>
-</div>
-<div class="row">
-  <div class="col-md-6">
+{% for c in site_cards %}
+  <div class="col-md-6 col-xl-4">
     <div class="card">
-      <div class="card-header"><h3 class="card-title">Sites</h3></div>
-      <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>ID</th><th>Topology</th><th>HTTP</th></tr></thead>
-          <tbody>
-          {% for s in sites %}
-            <tr>
-              <td><a href="/apply?site={{ s.id }}"><code>{{ s.id }}</code></a> {{ s.label }}</td>
-              <td>{{ s.topology }}</td>
-              <td><code>{{ s.http_base_url }}</code></td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
+      <div class="card-header">
+        <h3 class="card-title">
+          <a href="/sites/{{ c.site.id }}">{{ c.site.label }}</a>
+          <code class="fs-6">{{ c.site.id }}</code>
+        </h3>
+      </div>
+      <div class="card-body">
+        <p class="mb-2">
+          {% if c.site.topology == "A" %}This appliance serves DHCP{% else %}Existing DHCP on the network{% endif %}
+        </p>
+        <ul class="list-unstyled mb-0 mn-checklist">
+          <li>{% if c.has_mirrors %}✓{% else %}○{% endif %} Mirrors</li>
+          <li>{% if c.has_offers %}✓{% else %}○{% endif %} PXE offers</li>
+          <li>{% if c.machine_count %}✓{% else %}○{% endif %} {{ c.machine_count }} machine{{ 's' if c.machine_count != 1 else '' }}</li>
+          <li>{% if c.last_publish %}✓ Last published {{ c.last_publish }}{% else %}○ Not published yet{% endif %}</li>
+        </ul>
+      </div>
+      <div class="card-footer">
+        <a class="btn btn-primary btn-sm" href="/sites/{{ c.site.id }}">Open</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/sites/{{ c.site.id }}?tab=machines">Machines</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/sites/{{ c.site.id }}?tab=publish">Publish</a>
       </div>
     </div>
   </div>
-  <div class="col-md-6">
-    <div class="card">
-      <div class="card-header"><h3 class="card-title">Audit</h3></div>
-      <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Site</th></tr></thead>
-          <tbody>
-          {% for e in audit %}
-            <tr>
-              <td class="text-muted">{{ e.ts }}</td>
-              <td>{{ e.who }}</td>
-              <td>{{ e.action }}</td>
-              <td>{{ e.site or "—" }}</td>
-            </tr>
-          {% else %}
-            <tr><td colspan="4" class="text-muted">No events yet</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+{% else %}
+  <div class="col-12">
+    <p class="text-muted">No sites yet. <a href="/sites">Create one</a>.</p>
+  </div>
+{% endfor %}
+</div>
+{% if audit %}
+<div class="card mt-2">
+  <div class="card-header"><h3 class="card-title">Recent activity</h3></div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0 mn-table">
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Site</th></tr></thead>
+      <tbody>
+      {% for e in audit %}
+        <tr>
+          <td class="text-nowrap">{{ e.ts }}</td>
+          <td>{{ e.who }}</td>
+          <td>{{ e.action }}</td>
+          <td>{{ e.site or "—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
+{% endif %}
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Load vendor YAML catalogs."""
+"""Load and save vendor YAML catalogs."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import yaml
 
 from multi_netboot.catalog import VendorCatalog
 from multi_netboot.paths import catalogs_dir
+from multi_netboot.yamlutil import atomic_yaml, require_id
 
 
 def load_catalogs(directory: Path | None = None) -> list[VendorCatalog]:
@@ -28,3 +29,21 @@ def catalog_by_vendor(catalogs: list[VendorCatalog], vendor: str) -> VendorCatal
         if c.vendor == vendor:
             return c
     raise KeyError(vendor)
+
+
+def catalog_file(vendor: str, directory: Path | None = None) -> Path:
+    return (directory or catalogs_dir()) / f"{require_id(vendor, what='vendor')}.yaml"
+
+
+def save_catalog(cat: VendorCatalog, directory: Path | None = None) -> Path:
+    require_id(cat.vendor, what="vendor")
+    path = catalog_file(cat.vendor, directory)
+    atomic_yaml(path, cat.model_dump(mode="json", exclude_none=True))
+    return path
+
+
+def delete_catalog(vendor: str, directory: Path | None = None) -> None:
+    path = catalog_file(vendor, directory)
+    if not path.is_file():
+        raise FileNotFoundError(f"catalog not found: {vendor}")
+    path.unlink()

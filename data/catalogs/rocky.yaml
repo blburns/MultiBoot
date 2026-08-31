@@ -4,20 +4,39 @@ family: anaconda
 mirror_key: rocky
 menu_order: 30
 releases:
-  - id: "9"
-    version: "9"
-    label: Rocky Linux 9
-    codename: null
+  - id: "10"
+    version: "10"
+    label: Rocky Linux 10
     arches: [amd64, arm64]
     variants:
       - id: anaconda
         label: Anaconda (kickstart)
         profile_family: anaconda-ks
         cmdline: "inst.text"
-    netboot:
+    netboot: &rocky_anaconda
       kind: anaconda
       kernel: "{mirror}/images/pxeboot/vmlinuz"
       initrd: "{mirror}/images/pxeboot/initrd.img"
       staged_kernel: "assets/rocky/{version}/{arch}/vmlinuz"
       staged_initrd: "assets/rocky/{version}/{arch}/initrd.img"
       cmdline: ""
+  - id: "9"
+    version: "9"
+    label: Rocky Linux 9
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *rocky_anaconda
+  - id: "8"
+    version: "8"
+    label: Rocky Linux 8
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *rocky_anaconda

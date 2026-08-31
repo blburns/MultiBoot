@@ -15,8 +15,9 @@ Control plane UI runs well on a Mac. DHCP/TFTP on privileged UDP 67/69 usually d
 2. Fetch linux-amd64 or linux-arm64 bundles.
 3. `multi-netboot render --site lab -o /var/lib/multi-netboot/lab`
 4. Copy generated `http-root/netboot` into simple-httpd `document_root` and NBPs into TFTP root.
-5. Stage kernel/initrd (see catalog `netboot.kernel` URLs) into `assets/...` and re-check `multi-netboot assets-status`.
-6. Apply with `MULTI_NETBOOT_ALLOW_CONTROL=1` only when you intend to start daemons.
+5. Stage kernel/initrd (see catalog `netboot.kernel` URLs) into `assets/...` (`multi-netboot assets-fetch --site lab` dry-runs the plan) and re-check `multi-netboot assets-status`.
+6. Enlist NICs on the Machines page (or `sites/lab/machines.yaml`), then deploy.
+7. Apply with `MULTI_NETBOOT_ALLOW_CONTROL=1` only when you intend to start daemons.
 
 Linux may need `CAP_NET_BIND_SERVICE` or root for ports 67/69/80.
 

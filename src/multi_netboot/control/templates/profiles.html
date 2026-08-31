@@ -1,65 +1,175 @@
 {% extends "base.html" %}
 {% block title %}Profiles — Multi-Netboot{% endblock %}
 {% block content %}
-<div class="mb-3">
+<div class="mb-3 mn-site-pills">
   {% for sid in site_ids %}
-    <a class="btn btn-sm {% if sid == site_id %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="/profiles?site={{ sid }}">{{ sid }}</a>
+    <a class="btn btn-sm {% if sid == site_id %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="/profiles?site={{ sid }}">
+      <i class="fas fa-server me-1"></i>{{ sid }}
+    </a>
   {% endfor %}
 </div>
-<div class="row">
-  <div class="col-md-5">
-    <div class="card">
-      <div class="card-header"><h3 class="card-title">Library</h3></div>
-      <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>ID</th><th>Family</th><th>Outputs</th></tr></thead>
-          <tbody>
-          {% for id, p in defs.items() %}
-            <tr>
-              <td><code>{{ id }}</code></td>
-              <td>{{ p.family }}</td>
-              <td>{% for o in p.outputs %}{{ o.filename }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fas fa-book me-2"></i>Library</h3>
   </div>
-  <div class="col-md-7">
-    <div class="card">
-      <div class="card-header d-flex justify-content-between">
-        <h3 class="card-title">Site instances{% if site %} — {{ site.id }}{% endif %}</h3>
-        <button class="btn btn-sm btn-outline-secondary" id="btn-preview">Preview render</button>
-      </div>
-      <div class="card-body">
-        {% if site %}
-        {% for name, inst in site.profile_instances.items() %}
-          <h5><code>{{ name }}</code> → {{ inst.profile }}</h5>
-          <textarea class="form-control mb-2 mn-vars" data-instance="{{ name }}" rows="6">{{ inst.vars | tojson(indent=2) }}</textarea>
-          <button class="btn btn-sm btn-primary mb-3 btn-save-vars" data-instance="{{ name }}">Save vars</button>
-        {% else %}
-          <p class="text-muted">No profile instances on this site.</p>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover mb-0 mn-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Family</th>
+            <th>Outputs</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for id, p in defs.items() %}
+          <tr>
+            <td class="text-nowrap"><code>{{ id }}</code></td>
+            <td>{{ p.family }}</td>
+            <td>{{ p.outputs | map(attribute="filename") | join(", ") }}</td>
+            <td class="text-nowrap">
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#prof-{{ id }}">Edit</button>
+              <button class="btn btn-sm btn-outline-danger btn-del-profile" data-id="{{ id }}">Delete</button>
+            </td>
+          </tr>
+          <tr class="collapse" id="prof-{{ id }}">
+            <td colspan="4">
+              <label class="form-label">Profile metadata</label>
+              <textarea class="form-control mn-editor mb-2 profile-meta" data-id="{{ id }}" rows="12">{{ profile_docs[id].meta | tojson(indent=2) }}</textarea>
+              {% for tname, tbody in profile_docs[id].templates.items() %}
+              <label class="form-label"><code>{{ tname }}</code></label>
+              <textarea class="form-control mn-editor mb-2 profile-tmpl" data-id="{{ id }}" data-template="{{ tname }}" rows="10">{{ tbody }}</textarea>
+              {% endfor %}
+              <button class="btn btn-sm btn-primary btn-save-profile" data-id="{{ id }}">Save profile</button>
+            </td>
+          </tr>
         {% endfor %}
-        {% else %}
-          <p class="text-muted">Unknown site.</p>
-        {% endif %}
-        <pre class="mn-preview d-none" id="preview"></pre>
-      </div>
+        </tbody>
+      </table>
+    </div>
+    <div class="p-3 border-top">
+      <label class="form-label">New profile (metadata JSON; add templates after save)</label>
+      <textarea class="form-control mn-editor mb-2" id="new-profile" rows="10">{
+  "id": "example-preseed",
+  "family": "debian-preseed",
+  "label": "Example preseed",
+  "outputs": [{"template": "example-preseed.cfg.j2", "filename": "preseed.cfg"}],
+  "defaults": {"hostname": "pxe-host", "disk": "/dev/sda"},
+  "templates": {"example-preseed.cfg.j2": "# {{ hostname }}\n"}
+}</textarea>
+      <button class="btn btn-sm btn-primary" id="btn-add-profile">Create profile</button>
     </div>
   </div>
 </div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fas fa-sliders-h me-2"></i>Site instances{% if site %} — {{ site.id }}{% endif %}
+    </h3>
+    <div class="card-tools">
+      <button class="btn btn-sm btn-outline-secondary" id="btn-preview">Preview render</button>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if site %}
+    <div class="row g-2 mb-3">
+      <div class="col-md-3"><input class="form-control form-control-sm" id="inst-name" placeholder="instance name (debian-lab)"></div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" id="inst-profile">
+          {% for id, p in defs.items() %}
+          <option value="{{ id }}">{{ id }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4"><input class="form-control form-control-sm" id="inst-vars" value="{}"></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-primary" id="btn-add-instance">Add instance</button></div>
+    </div>
+    {% for name, inst in site.profile_instances.items() %}
+      <div class="mn-instance mb-3">
+        <h5 class="mb-2">
+          <code>{{ name }}</code> <span class="text-muted">→ {{ inst.profile }}</span>
+          <button class="btn btn-sm btn-outline-danger btn-del-instance" data-instance="{{ name }}">Delete</button>
+        </h5>
+        <textarea class="form-control mb-2 mn-vars" data-instance="{{ name }}" rows="6">{{ inst.vars | tojson(indent=2) }}</textarea>
+        <button class="btn btn-sm btn-primary btn-save-vars" data-instance="{{ name }}">Save vars</button>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0"><i class="fas fa-inbox me-1"></i>No profile instances on this site.</p>
+    {% endfor %}
+    {% else %}
+      <p class="text-muted mb-0"><i class="fas fa-exclamation-triangle me-1"></i>Unknown site.</p>
+    {% endif %}
+    <pre class="mn-preview mt-3 d-none" id="preview"></pre>
+  </div>
+</div>
+
+{% if site %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fas fa-link me-2"></i>Catalog bindings</h3>
+  </div>
+  <div class="card-body">
+    <p class="text-muted">Bind a catalog variant to a site instance so the nested menu injects unattended URLs.</p>
+    <div class="row g-2 mb-3">
+      <div class="col-md-2">
+        <select class="form-select form-select-sm" id="b-vendor"></select>
+      </div>
+      <div class="col-md-2"><select class="form-select form-select-sm" id="b-release"></select></div>
+      <div class="col-md-2"><select class="form-select form-select-sm" id="b-arch"></select></div>
+      <div class="col-md-2"><select class="form-select form-select-sm" id="b-variant"></select></div>
+      <div class="col-md-2">
+        <select class="form-select form-select-sm" id="b-instance">
+          {% for name in site.profile_instances.keys() %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><button class="btn btn-sm btn-primary" id="btn-add-binding">Add binding</button></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped mn-table mb-0">
+        <thead><tr><th>Vendor</th><th>Release</th><th>Arch</th><th>Variant</th><th>Instance</th><th></th></tr></thead>
+        <tbody id="bindings-body">
+        {% for b in site.bindings %}
+          <tr>
+            <td>{{ b.vendor }}</td>
+            <td>{{ b.release }}</td>
+            <td>{{ b.arch }}</td>
+            <td>{{ b.variant }}</td>
+            <td><code>{{ b.instance }}</code></td>
+            <td><button class="btn btn-sm btn-outline-danger btn-del-binding" data-index="{{ loop.index0 }}">Remove</button></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted">No bindings.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 {% block extra_scripts %}
 <script>
-const SITE = {{ site_id | tojson }};
+const SITE = {{ site_id | tojson | safe }};
+const CATALOG = {{ catalog_tree | tojson | safe }};
+const BINDINGS = {{ bindings | tojson | safe }};
+
+function parseJSON(text, label) {
+  try { return JSON.parse(text); }
+  catch (e) { flash("Invalid JSON in " + (label || "field"), false); return null; }
+}
+
 document.querySelectorAll(".btn-save-vars").forEach((btn) => {
   btn.addEventListener("click", async () => {
     const name = btn.dataset.instance;
     const ta = document.querySelector(`.mn-vars[data-instance="${name}"]`);
-    let vars;
-    try { vars = JSON.parse(ta.value); }
-    catch (e) { return flash("Invalid JSON", false); }
+    const vars = parseJSON(ta.value, name);
+    if (!vars) return;
     const r = await api(`/api/v1/sites/${SITE}/profile-instances/${name}`, {
       method: "PUT",
       headers: {"Content-Type": "application/json"},
@@ -68,12 +178,127 @@ document.querySelectorAll(".btn-save-vars").forEach((btn) => {
     if (r) flash("Saved " + name, true);
   });
 });
-document.getElementById("btn-preview").addEventListener("click", async () => {
+document.getElementById("btn-preview")?.addEventListener("click", async () => {
   const r = await api(`/api/v1/sites/${SITE}/unattended`);
   if (!r) return;
   const el = document.getElementById("preview");
   el.classList.remove("d-none");
   el.textContent = Object.entries(r.files).map(([k,v]) => `--- ${k} ---\n${v}`).join("\n");
+});
+document.getElementById("btn-add-profile")?.addEventListener("click", async () => {
+  const body = parseJSON(document.getElementById("new-profile").value, "new profile");
+  if (!body) return;
+  const r = await api("/api/v1/profiles", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  if (r) location.reload();
+});
+document.querySelectorAll(".btn-save-profile").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const id = btn.dataset.id;
+    const meta = parseJSON(document.querySelector(`.profile-meta[data-id="${id}"]`).value, id);
+    if (!meta) return;
+    const templates = {};
+    document.querySelectorAll(`.profile-tmpl[data-id="${id}"]`).forEach((ta) => {
+      templates[ta.dataset.template] = ta.value;
+    });
+    meta.id = id;
+    meta.templates = templates;
+    const r = await api(`/api/v1/profiles/${id}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(meta),
+    });
+    if (r) flash("Saved profile " + id, true);
+  });
+});
+document.querySelectorAll(".btn-del-profile").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete library profile " + btn.dataset.id + "?")) return;
+    const r = await api(`/api/v1/profiles/${btn.dataset.id}`, {method: "DELETE"});
+    if (r) location.reload();
+  });
+});
+document.getElementById("btn-add-instance")?.addEventListener("click", async () => {
+  const vars = parseJSON(document.getElementById("inst-vars").value || "{}", "vars");
+  if (!vars) return;
+  const r = await api(`/api/v1/sites/${SITE}/profile-instances`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      name: document.getElementById("inst-name").value,
+      profile: document.getElementById("inst-profile").value,
+      vars,
+    }),
+  });
+  if (r) location.reload();
+});
+document.querySelectorAll(".btn-del-instance").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete instance " + btn.dataset.instance + "?")) return;
+    const r = await api(`/api/v1/sites/${SITE}/profile-instances/${btn.dataset.instance}`, {method: "DELETE"});
+    if (r) location.reload();
+  });
+});
+
+function vendorSel() { return document.getElementById("b-vendor"); }
+function fill(sel, items) {
+  if (!sel) return;
+  sel.innerHTML = items.map((it) => {
+    const id = typeof it === "string" ? it : it.id;
+    const label = typeof it === "string" ? it : (it.label || it.id);
+    return `<option value="${id}">${label}</option>`;
+  }).join("");
+}
+function currentVendor() { return CATALOG.find((v) => v.vendor === vendorSel()?.value); }
+function currentRelease() {
+  const v = currentVendor();
+  return v && v.releases.find((r) => r.id === document.getElementById("b-release")?.value);
+}
+function onVendor() {
+  const v = currentVendor();
+  fill(document.getElementById("b-release"), (v && v.releases) || []);
+  onRelease();
+}
+function onRelease() {
+  const r = currentRelease();
+  fill(document.getElementById("b-arch"), (r && r.arches) || []);
+  fill(document.getElementById("b-variant"), (r && r.variants) || []);
+}
+if (vendorSel()) {
+  fill(vendorSel(), CATALOG.map((v) => ({id: v.vendor, label: v.label})));
+  onVendor();
+  vendorSel().addEventListener("change", onVendor);
+  document.getElementById("b-release")?.addEventListener("change", onRelease);
+}
+document.getElementById("btn-add-binding")?.addEventListener("click", async () => {
+  const next = BINDINGS.concat([{
+    vendor: document.getElementById("b-vendor").value,
+    release: document.getElementById("b-release").value,
+    arch: document.getElementById("b-arch").value,
+    variant: document.getElementById("b-variant").value,
+    instance: document.getElementById("b-instance").value,
+  }]);
+  const r = await api(`/api/v1/sites/${SITE}/bindings`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({bindings: next}),
+  });
+  if (r) location.reload();
+});
+document.querySelectorAll(".btn-del-binding").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const idx = Number(btn.dataset.index);
+    const next = BINDINGS.filter((_, i) => i !== idx);
+    const r = await api(`/api/v1/sites/${SITE}/bindings`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({bindings: next}),
+    });
+    if (r) location.reload();
+  });
 });
 </script>
 {% endblock %}

@@ -4,18 +4,49 @@ family: anaconda
 mirror_key: rhel
 menu_order: 33
 releases:
-  - id: "9"
-    version: "9"
-    label: RHEL 9
-    arches: [amd64]
+  - id: "10"
+    version: "10"
+    label: RHEL 10
+    arches: [amd64, arm64]
     variants:
       - id: anaconda
         label: Anaconda (kickstart)
         profile_family: anaconda-ks
         cmdline: "inst.text"
-    netboot:
+    netboot: &rhel_anaconda
       kind: anaconda
       kernel: "{mirror}/images/pxeboot/vmlinuz"
       initrd: "{mirror}/images/pxeboot/initrd.img"
       staged_kernel: "assets/rhel/{version}/{arch}/vmlinuz"
       staged_initrd: "assets/rhel/{version}/{arch}/initrd.img"
+      cmdline: ""
+  - id: "9"
+    version: "9"
+    label: RHEL 9
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *rhel_anaconda
+  - id: "8"
+    version: "8"
+    label: RHEL 8
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *rhel_anaconda
+  - id: "7"
+    version: "7"
+    label: RHEL 7
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *rhel_anaconda

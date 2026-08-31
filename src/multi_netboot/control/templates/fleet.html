@@ -1,36 +1,73 @@
 {% extends "base.html" %}
 {% block title %}Fleet — Multi-Netboot{% endblock %}
 {% block content %}
+<p class="text-muted">
+  Start, stop, and reload the site SimpleDaemons that serve generated configs.
+  Live control requires <code>MULTI_NETBOOT_ALLOW_CONTROL=1</code> on the agent host.
+</p>
 {% for s in fleet %}
 <div class="card">
   <div class="card-header">
-    <h3 class="card-title">{{ s.label }} <code>{{ s.id }}</code>
-      <span class="badge bg-secondary">topology {{ s.topology }}</span>
+    <h3 class="card-title">
+      <i class="fas fa-network-wired me-2"></i>{{ s.label }}
+      <code>{{ s.id }}</code>
     </h3>
+    <div class="card-tools text-nowrap">
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="start" data-site="{{ s.id }}">Start all</button>
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="reload" data-site="{{ s.id }}">Reload all</button>
+      <button class="btn btn-sm btn-outline-secondary" data-daemon-action="stop" data-site="{{ s.id }}">Stop all</button>
+    </div>
   </div>
   <div class="card-body p-0">
-    <table class="table table-sm mb-0">
-      <thead><tr><th>Agent</th><th>Address</th><th>Reachable</th><th>Daemons</th></tr></thead>
-      <tbody>
-      {% for a in s.agents %}
-        <tr>
-          <td>{{ a.label }} {% if a.local %}<span class="badge bg-info">local</span>{% endif %}</td>
-          <td><code>{{ a.address }}</code></td>
-          <td>{% if a.reachable %}<span class="text-success">yes</span>{% else %}<span class="text-danger">no</span>{% endif %}</td>
-          <td>
-            {% if a.processes %}
-              {% for p in a.processes %}
-                <span class="badge bg-{% if p.running %}success{% else %}secondary{% endif %}">{{ p.name }}</span>
-              {% endfor %}
-            {% elif a.error %}
-              <span class="text-muted">{{ a.error }}</span>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+    {% for a in s.agents %}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover mb-0 mn-table">
+        <thead>
+          <tr>
+            <th>Daemon</th>
+            <th>Role</th>
+            <th>Listen</th>
+            <th>Running</th>
+            <th>PID</th>
+            <th>Note</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for p in a.processes %}
+          <tr>
+            <td class="text-nowrap"><code>{{ p.name }}</code></td>
+            <td>{{ p.role or "" }}</td>
+            <td class="text-nowrap">{% if p.listen %}<code>{{ p.listen }}</code>{% else %}—{% endif %}</td>
+            <td class="text-nowrap">{% if p.running %}yes{% else %}no{% endif %}</td>
+            <td class="text-nowrap">{% if p.pid %}{{ p.pid }}{% else %}—{% endif %}</td>
+            <td>{{ p.note or "—" }}</td>
+            <td class="text-nowrap">
+              {% if p.enabled %}
+              <button class="btn btn-sm btn-outline-secondary" data-daemon-action="start" data-site="{{ s.id }}" data-name="{{ p.name }}">Start</button>
+              <button class="btn btn-sm btn-outline-secondary" data-daemon-action="reload" data-site="{{ s.id }}" data-name="{{ p.name }}">Reload</button>
+              <button class="btn btn-sm btn-outline-secondary" data-daemon-action="stop" data-site="{{ s.id }}" data-name="{{ p.name }}">Stop</button>
+              {% else %}
+              —
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-muted p-3">
+              {% if a.error %}{{ a.error }}{% else %}No daemon plan (agent unreachable).{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted p-3 mb-0">No agents on this site.</p>
+    {% endfor %}
   </div>
 </div>
+{% else %}
+<p class="text-muted"><i class="fas fa-inbox me-1"></i>No sites in the fleet.</p>
 {% endfor %}
 {% endblock %}

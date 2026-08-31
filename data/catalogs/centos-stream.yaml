@@ -4,18 +4,39 @@ family: anaconda
 mirror_key: centos-stream
 menu_order: 32
 releases:
-  - id: "9"
-    version: "9"
-    label: CentOS Stream 9
-    arches: [amd64]
+  - id: "10"
+    version: "10"
+    label: CentOS Stream 10
+    arches: [amd64, arm64]
     variants:
       - id: anaconda
         label: Anaconda (kickstart)
         profile_family: anaconda-ks
         cmdline: "inst.text"
-    netboot:
+    netboot: &cs_anaconda
       kind: anaconda
       kernel: "{mirror}/images/pxeboot/vmlinuz"
       initrd: "{mirror}/images/pxeboot/initrd.img"
       staged_kernel: "assets/centos-stream/{version}/{arch}/vmlinuz"
       staged_initrd: "assets/centos-stream/{version}/{arch}/initrd.img"
+      cmdline: ""
+  - id: "9"
+    version: "9"
+    label: CentOS Stream 9
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *cs_anaconda
+  - id: "8"
+    version: "8"
+    label: CentOS Stream 8
+    arches: [amd64, arm64]
+    variants:
+      - id: anaconda
+        label: Anaconda (kickstart)
+        profile_family: anaconda-ks
+        cmdline: "inst.text"
+    netboot: *cs_anaconda

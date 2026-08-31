@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlparse
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -260,3 +262,78 @@ def save_site(site: SiteConfig, root: Path | None = None) -> None:
     tmp = path.with_suffix(".yaml.tmp")
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)
+
+
+def _slash24(ip: str) -> tuple[str, str, str, str]:
+    parts = ip.split(".")
+    if len(parts) == 4 and all(p.isdigit() for p in parts):
+        prefix = ".".join(parts[:3])
+        return f"{prefix}.0/24", f"{prefix}.100", f"{prefix}.200", f"{prefix}.1"
+    return "192.168.50.0/24", "192.168.50.100", "192.168.50.200", "192.168.50.1"
+
+
+def default_site(
+    site_id: str,
+    *,
+    label: str | None = None,
+    topology: Literal["A", "B"] = "A",
+    http_base_url: str = "http://192.168.50.10/netboot",
+    next_server: str = "192.168.50.10",
+) -> SiteConfig:
+    """Build a valid empty overlay an operator can fill in from the UI."""
+    network, range_start, range_end, gateway = _slash24(next_server)
+    host = urlparse(http_base_url).hostname or next_server
+    data: dict = {
+        "id": site_id,
+        "label": label or site_id,
+        "topology": topology,
+        "http_base_url": http_base_url,
+        "next_server": next_server,
+        "menu": {"title": f"Multi-Netboot {site_id}", "timeout_ms": 8000, "default": "local"},
+        "mirror_map": {},
+        "profile_instances": {},
+        "bindings": [],
+        "tftp": {"enabled": True, "root_directory": "/var/tftp"},
+        "http": {
+            "enabled": True,
+            "document_root": "/srv/http",
+            "listen": ["0.0.0.0:80"],
+            "range_requests": True,
+        },
+        "upload": {"enabled": False},
+        "agents": [
+            {
+                "id": f"{site_id}-appliance",
+                "label": f"{site_id} appliance",
+                "address": host,
+                "local": True,
+                "port": 8744,
+                "daemons": {
+                    "dhcp": topology == "A",
+                    "tftp": True,
+                    "http": True,
+                    "upload": False,
+                },
+            }
+        ],
+    }
+    if topology == "A":
+        data["dhcp"] = {
+            "enabled": True,
+            "subnet_name": f"netboot-{site_id}",
+            "network": network,
+            "range_start": range_start,
+            "range_end": range_end,
+            "gateway": gateway,
+            "dns_servers": [gateway, "8.8.8.8"],
+            "domain_name": "netboot.local",
+            "listen_addresses": ["0.0.0.0:67"],
+        }
+    return SiteConfig.model_validate(data)
+
+
+def delete_site(site_id: str, root: Path | None = None) -> None:
+    path = site_dir(site_id, root)
+    if not (path / "site.yaml").is_file():
+        raise FileNotFoundError(f"site not found: {site_id}")
+    shutil.rmtree(path)

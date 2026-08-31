@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Multi-Netboot{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/adminlte/fontawesome.min.css">
   <link rel="stylesheet" href="/static/adminlte/bootstrap.min.css">
   <link rel="stylesheet" href="/static/adminlte/adminlte.min.css">
@@ -15,51 +16,53 @@
   <nav class="main-header navbar navbar-expand navbar-white navbar-light border-bottom">
     <ul class="navbar-nav">
       <li class="nav-item">
-        <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+        <a class="nav-link" data-widget="pushmenu" href="#" role="button" title="Toggle sidebar">
+          <i class="fas fa-bars"></i>
+        </a>
       </li>
     </ul>
     <ul class="navbar-nav ms-auto">
       <li class="nav-item">
-        <a class="nav-link" href="/docs" target="_blank"><i class="fas fa-book"></i> API</a>
+        <a class="nav-link" href="#" id="theme-toggle" title="Toggle dark mode"><i class="fas fa-moon"></i></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="/docs" target="_blank" title="OpenAPI docs">
+          <i class="fas fa-book"></i> API
+        </a>
       </li>
     </ul>
   </nav>
 
   <aside class="main-sidebar sidebar-dark-primary elevation-4">
     <a href="/" class="brand-link">
-      <span class="brand-text fw-light ms-2">Multi-Netboot</span>
+      <i class="fas fa-network-wired mn-brand-icon"></i>
+      <span class="brand-text fw-light">Multi-Netboot</span>
     </a>
     <div class="sidebar">
       <nav class="mt-2">
         <ul class="nav nav-pills nav-sidebar flex-column" role="menu">
           <li class="nav-item">
             <a href="/" class="nav-link {% if page == 'overview' %}active{% endif %}">
-              <i class="nav-icon fas fa-tachometer-alt"></i><p>Overview</p>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a href="/catalog" class="nav-link {% if page == 'catalog' %}active{% endif %}">
-              <i class="nav-icon fas fa-sitemap"></i><p>Catalog</p>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a href="/profiles" class="nav-link {% if page == 'profiles' %}active{% endif %}">
-              <i class="nav-icon fas fa-file-alt"></i><p>Profiles</p>
+              <i class="nav-icon fas fa-home"></i>
+              <p>Home</p>
             </a>
           </li>
           <li class="nav-item">
             <a href="/sites" class="nav-link {% if page == 'sites' %}active{% endif %}">
-              <i class="nav-icon fas fa-server"></i><p>Sites</p>
+              <i class="nav-icon fas fa-server"></i>
+              <p>Sites</p>
             </a>
           </li>
           <li class="nav-item">
-            <a href="/apply" class="nav-link {% if page == 'apply' %}active{% endif %}">
-              <i class="nav-icon fas fa-play"></i><p>Apply</p>
+            <a href="/catalog" class="nav-link {% if page == 'catalog' %}active{% endif %}">
+              <i class="nav-icon fas fa-compact-disc"></i>
+              <p>Catalog</p>
             </a>
           </li>
           <li class="nav-item">
-            <a href="/fleet" class="nav-link {% if page == 'fleet' %}active{% endif %}">
-              <i class="nav-icon fas fa-network-wired"></i><p>Fleet</p>
+            <a href="/templates" class="nav-link {% if page == 'templates' %}active{% endif %}">
+              <i class="nav-icon fas fa-file-alt"></i>
+              <p>Templates</p>
             </a>
           </li>
         </ul>
@@ -76,6 +79,7 @@
             <ol class="breadcrumb float-sm-end">
               {% for c in crumbs %}
               <li class="breadcrumb-item {% if not c.href %}active{% endif %}">
+                {% if loop.first %}<i class="fas fa-home me-1"></i>{% endif %}
                 {% if c.href %}<a href="{{ c.href }}">{{ c.label }}</a>{% else %}{{ c.label }}{% endif %}
               </li>
               {% endfor %}
@@ -93,9 +97,12 @@
   </div>
 
   <footer class="main-footer text-sm">
-    <strong>Multi-Netboot</strong> — catalog, profiles, site agents
+    <strong><i class="fas fa-network-wired me-1"></i>Multi-Netboot</strong>
+    <span class="text-muted">v{{ version }}</span>
+    <span class="float-end text-muted">sites · catalog · templates</span>
   </footer>
 </div>
+<div class="toast-container position-fixed top-0 end-0 p-3" id="toast-container"></div>
 <script src="/static/adminlte/bootstrap.bundle.min.js"></script>
 <script src="/static/adminlte/adminlte.min.js"></script>
 <script src="/static/dashboard.js"></script>

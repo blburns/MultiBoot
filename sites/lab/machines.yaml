@@ -1,0 +1,27 @@
+machines:
+  - id: node-01
+    hostname: node-01
+    mac: "aa:bb:cc:dd:ee:01"
+    arch: amd64
+    ipv4: 192.168.50.21
+    status: ready
+    pool: default
+    tags:
+      - lab
+    power:
+      type: manual
+    disk: /dev/sda
+  - id: node-02
+    hostname: node-02
+    mac: "aa:bb:cc:dd:ee:02"
+    arch: amd64
+    ipv4: 192.168.50.22
+    status: ready
+    pool: default
+    tags:
+      - lab
+    power:
+      type: ipmi
+      address: 192.168.50.221
+      username: admin
+    disk: /dev/sda

@@ -1,46 +1,361 @@
 {% extends "base.html" %}
 {% block title %}Catalog — Multi-Netboot{% endblock %}
 {% block content %}
-<div class="row">
-  <div class="col-md-8">
-    {% for c in catalogs %}
-    <div class="card">
-      <div class="card-header"><h3 class="card-title">{{ c.label }} <small class="text-muted">{{ c.family }} · mirror {{ c.mirror_key }}</small></h3></div>
-      <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>Release</th><th>Version</th><th>Arches</th><th>Variants</th></tr></thead>
-          <tbody>
-          {% for r in c.releases %}
-            <tr>
-              <td>{{ r.label or r.id }}</td>
-              <td><code>{{ r.version }}</code></td>
-              <td>{{ r.arches | join(", ") }}</td>
-              <td>{% for v in r.variants %}<span class="badge bg-secondary">{{ v.label }}</span> {% endfor %}</td>
-            </tr>
+<p class="text-muted">Operating systems that can appear on a PXE menu, and where to download their packages.</p>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Add operating system</h3></div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-2"><label class="form-label">ID</label><input class="form-control" id="nv-id" placeholder="example"></div>
+      <div class="col-md-3"><label class="form-label">Name</label><input class="form-control" id="nv-label" placeholder="Example OS"></div>
+      <div class="col-md-3">
+        <label class="form-label">Installer style</label>
+        <select class="form-select" id="nv-family">
+          {% for fam, label in family_labels.items() %}
+          <option value="{{ fam }}">{{ label }}</option>
           {% endfor %}
-          </tbody>
-        </table>
+        </select>
       </div>
+      <div class="col-md-2"><label class="form-label">Mirror key</label><input class="form-control" id="nv-mirror" placeholder="debian"></div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100" id="btn-add-vendor">Create</button></div>
     </div>
-    {% endfor %}
   </div>
-  <div class="col-md-4">
-    <div class="card">
-      <div class="card-header"><h3 class="card-title">Mirrors</h3></div>
-      <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>ID</th><th>URL</th></tr></thead>
-          <tbody>
-          {% for id, m in mirrors.items() %}
-            <tr>
-              <td><code>{{ id }}</code></td>
-              <td class="text-break"><small>{{ m.url }}</small></td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
+</div>
+
+{% for c in catalogs %}
+<div class="card mn-catalog-card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="{{ family_icons.get(c.family, 'fas fa-compact-disc') }} me-2"></i>{{ c.label }}
+      <span class="text-muted fs-6">{{ family_labels.get(c.family, c.family) }}</span>
+    </h3>
+    <div class="card-tools">
+      <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-{{ c.vendor }}">Edit</button>
+      <button class="btn btn-sm btn-outline-danger btn-del-vendor" data-vendor="{{ c.vendor }}">Delete</button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0 mn-table">
+      <thead>
+        <tr><th>Release</th><th>Version</th><th>Architectures</th><th>Variants</th></tr>
+      </thead>
+      <tbody>
+      {% for r in c.releases %}
+        <tr>
+          <td>{{ r.label or r.id }}</td>
+          <td><code>{{ r.version }}</code></td>
+          <td>{{ r.arches | join(", ") }}</td>
+          <td>{{ r.variants | map(attribute="label") | join(", ") }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="text-muted p-3">No releases yet — open Edit to add one.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="collapse p-3" id="edit-{{ c.vendor }}">
+      <div class="row g-3 mb-3">
+        <div class="col-md-3">
+          <label class="form-label">Name</label>
+          <input class="form-control v-label" data-vendor="{{ c.vendor }}" value="{{ c.label }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Installer style</label>
+          <select class="form-select v-family" data-vendor="{{ c.vendor }}">
+            {% for fam, label in family_labels.items() %}
+            <option value="{{ fam }}" {% if c.family == fam %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Mirror key</label>
+          <input class="form-control v-mirror" data-vendor="{{ c.vendor }}" value="{{ c.mirror_key }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Menu order</label>
+          <input class="form-control v-order" data-vendor="{{ c.vendor }}" type="number" value="{{ c.menu_order }}">
+        </div>
+      </div>
+      <div class="release-list" data-vendor="{{ c.vendor }}">
+        {% for r in c.releases %}
+        <div class="card mb-2 release-card">
+          <div class="card-body">
+            <div class="row g-2">
+              <div class="col-md-2"><label class="form-label">ID</label><input class="form-control r-id" value="{{ r.id }}"></div>
+              <div class="col-md-2"><label class="form-label">Version</label><input class="form-control r-version" value="{{ r.version }}"></div>
+              <div class="col-md-3"><label class="form-label">Label</label><input class="form-control r-label" value="{{ r.label or '' }}"></div>
+              <div class="col-md-2"><label class="form-label">Codename</label><input class="form-control r-codename" value="{{ r.codename or '' }}"></div>
+              <div class="col-md-3">
+                <label class="form-label">Architectures</label>
+                <div class="mt-1">
+                  {% for arch in ["amd64", "arm64"] %}
+                  <label class="me-2"><input type="checkbox" class="r-arch" value="{{ arch }}" {% if arch in r.arches %}checked{% endif %}> {{ arch }}</label>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+            <label class="form-label mt-2">Variants (id, label, optional boot options)</label>
+            <textarea class="form-control r-variants" rows="3">{% for v in r.variants %}{{ v.id }} | {{ v.label }} | {{ v.profile_family or '' }} | {{ v.cmdline or '' }}
+{% endfor %}</textarea>
+            <details class="mt-2">
+              <summary>Kernel paths</summary>
+              <div class="row g-2 mt-1">
+                <div class="col-md-6"><label class="form-label">Kernel</label><input class="form-control r-kernel" value="{{ r.netboot.kernel }}"></div>
+                <div class="col-md-6"><label class="form-label">Initrd</label><input class="form-control r-initrd" value="{{ r.netboot.initrd }}"></div>
+                <div class="col-md-6"><label class="form-label">Staged kernel</label><input class="form-control r-sk" value="{{ r.netboot.staged_kernel }}"></div>
+                <div class="col-md-6"><label class="form-label">Staged initrd</label><input class="form-control r-si" value="{{ r.netboot.staged_initrd }}"></div>
+                <input type="hidden" class="r-kind" value="{{ r.netboot.kind }}">
+              </div>
+            </details>
+            <button class="btn btn-sm btn-outline-danger mt-2 btn-del-release" type="button">Remove release</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-sm btn-outline-secondary btn-add-release" data-vendor="{{ c.vendor }}" type="button">Add release</button>
+      <button class="btn btn-primary btn-save-vendor" data-vendor="{{ c.vendor }}">Save</button>
+      <details class="mt-3">
+        <summary>Advanced JSON</summary>
+        <textarea class="form-control mn-editor mt-2 vendor-json" data-vendor="{{ c.vendor }}" rows="12">{{ vendor_docs[c.vendor] | tojson(indent=2) }}</textarea>
+      </details>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Mirrors</h3></div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0 mn-table">
+      <thead><tr><th>ID</th><th>Type</th><th>URL</th><th>Note</th><th></th></tr></thead>
+      <tbody>
+      {% for id, m in mirrors.items() %}
+        <tr>
+          <td><code>{{ id }}</code></td>
+          <td>
+            <select class="form-select form-select-sm" data-mirror="{{ id }}" data-field="type">
+              <option value="http" {% if m.type == 'http' %}selected{% endif %}>Internet HTTP</option>
+              <option value="http_tree" {% if m.type == 'http_tree' %}selected{% endif %}>Local file tree</option>
+            </select>
+          </td>
+          <td><input class="form-control form-control-sm" data-mirror="{{ id }}" data-field="url" value="{{ m.url }}"></td>
+          <td><input class="form-control form-control-sm" data-mirror="{{ id }}" data-field="note" value="{{ m.note or '' }}"></td>
+          <td class="text-nowrap">
+            <button class="btn btn-sm btn-primary btn-save-mirror" data-mirror="{{ id }}">Save</button>
+            <button class="btn btn-sm btn-outline-danger btn-del-mirror" data-mirror="{{ id }}">Delete</button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="p-3 border-top">
+      <div class="row g-2">
+        <div class="col-md-2"><input class="form-control" id="m-id" placeholder="id"></div>
+        <div class="col-md-2">
+          <select class="form-select" id="m-type">
+            <option value="http">Internet HTTP</option>
+            <option value="http_tree">Local file tree</option>
+          </select>
+        </div>
+        <div class="col-md-5"><input class="form-control" id="m-url" placeholder="https://..."></div>
+        <div class="col-md-2"><input class="form-control" id="m-note" placeholder="note"></div>
+        <div class="col-md-1"><button class="btn btn-primary w-100" id="btn-add-mirror">Add</button></div>
       </div>
     </div>
   </div>
 </div>
+<template id="release-stub">
+  <div class="card mb-2 release-card">
+    <div class="card-body">
+      <div class="row g-2">
+        <div class="col-md-2"><label class="form-label">ID</label><input class="form-control r-id" value="new"></div>
+        <div class="col-md-2"><label class="form-label">Version</label><input class="form-control r-version" value="1"></div>
+        <div class="col-md-3"><label class="form-label">Label</label><input class="form-control r-label" value="New release"></div>
+        <div class="col-md-2"><label class="form-label">Codename</label><input class="form-control r-codename"></div>
+        <div class="col-md-3">
+          <label class="form-label">Architectures</label>
+          <div class="mt-1">
+            <label class="me-2"><input type="checkbox" class="r-arch" value="amd64" checked> amd64</label>
+            <label class="me-2"><input type="checkbox" class="r-arch" value="arm64"> arm64</label>
+          </div>
+        </div>
+      </div>
+      <label class="form-label mt-2">Variants (id, label, optional boot options)</label>
+      <textarea class="form-control r-variants" rows="3"></textarea>
+      <details class="mt-2">
+        <summary>Kernel paths</summary>
+        <div class="row g-2 mt-1">
+          <div class="col-md-6"><label class="form-label">Kernel</label><input class="form-control r-kernel"></div>
+          <div class="col-md-6"><label class="form-label">Initrd</label><input class="form-control r-initrd"></div>
+          <div class="col-md-6"><label class="form-label">Staged kernel</label><input class="form-control r-sk"></div>
+          <div class="col-md-6"><label class="form-label">Staged initrd</label><input class="form-control r-si"></div>
+          <input type="hidden" class="r-kind" value="debian-installer">
+        </div>
+      </details>
+      <button class="btn btn-sm btn-outline-danger mt-2 btn-del-release" type="button">Remove release</button>
+    </div>
+  </div>
+</template>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const PRESETS = {{ netboot_presets | tojson | safe }};
+
+function parseVariants(text, family) {
+  const preset = PRESETS[family] || PRESETS["debian-installer"];
+  const lines = (text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) {
+    return [{id: preset.variant_id, label: preset.variant_label, profile_family: preset.profile_family, cmdline: ""}];
+  }
+  return lines.map((line) => {
+    const parts = line.split("|").map((s) => s.trim());
+    return {
+      id: parts[0] || "default",
+      label: parts[1] || parts[0] || "Default",
+      profile_family: parts[2] || preset.profile_family || null,
+      cmdline: parts[3] || "",
+    };
+  });
+}
+
+function collectReleases(vendor) {
+  const family = document.querySelector(`.v-family[data-vendor="${vendor}"]`).value;
+  const preset = PRESETS[family] || PRESETS["debian-installer"];
+  const cards = document.querySelectorAll(`.release-list[data-vendor="${vendor}"] .release-card`);
+  return [...cards].map((card) => {
+    const id = card.querySelector(".r-id").value.trim();
+    const version = card.querySelector(".r-version").value.trim() || id;
+    const arches = [...card.querySelectorAll(".r-arch:checked")].map((c) => c.value);
+    return {
+      id,
+      version,
+      label: card.querySelector(".r-label").value || id,
+      codename: card.querySelector(".r-codename").value || null,
+      arches: arches.length ? arches : ["amd64"],
+      variants: parseVariants(card.querySelector(".r-variants").value, family),
+      netboot: {
+        kind: card.querySelector(".r-kind").value || preset.kind,
+        kernel: card.querySelector(".r-kernel").value || preset.kernel,
+        initrd: card.querySelector(".r-initrd").value || preset.initrd,
+        staged_kernel: (card.querySelector(".r-sk").value || preset.staged_kernel).replaceAll("{vendor}", vendor),
+        staged_initrd: (card.querySelector(".r-si").value || preset.staged_initrd).replaceAll("{vendor}", vendor),
+        cmdline: "",
+      },
+    };
+  }).filter((r) => r.id);
+}
+
+function vendorBody(id) {
+  return {
+    vendor: id,
+    label: document.querySelector(`.v-label[data-vendor="${id}"]`).value,
+    family: document.querySelector(`.v-family[data-vendor="${id}"]`).value,
+    mirror_key: document.querySelector(`.v-mirror[data-vendor="${id}"]`).value,
+    menu_order: Number(document.querySelector(`.v-order[data-vendor="${id}"]`).value) || 100,
+    releases: collectReleases(id),
+  };
+}
+
+document.getElementById("btn-add-vendor")?.addEventListener("click", async () => {
+  const id = document.getElementById("nv-id").value.trim();
+  if (!id) return flash("ID required", false);
+  const family = document.getElementById("nv-family").value;
+  const r = await api("/api/v1/catalog", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      vendor: id,
+      label: document.getElementById("nv-label").value || id,
+      family,
+      mirror_key: document.getElementById("nv-mirror").value || id,
+      menu_order: 80,
+      releases: [],
+    }),
+  });
+  if (r) location.reload();
+});
+
+document.querySelectorAll(".btn-add-release").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const vendor = btn.dataset.vendor;
+    const family = document.querySelector(`.v-family[data-vendor="${vendor}"]`).value;
+    const preset = PRESETS[family] || PRESETS["debian-installer"];
+    const node = document.getElementById("release-stub").content.cloneNode(true);
+    const card = node.querySelector(".release-card");
+    card.querySelector(".r-kind").value = preset.kind;
+    card.querySelector(".r-kernel").value = preset.kernel;
+    card.querySelector(".r-initrd").value = preset.initrd;
+    card.querySelector(".r-sk").value = preset.staged_kernel.replaceAll("{vendor}", vendor);
+    card.querySelector(".r-si").value = preset.staged_initrd.replaceAll("{vendor}", vendor);
+    const famLine = `${preset.variant_id} | ${preset.variant_label} | ${preset.profile_family || ""} | `;
+    card.querySelector(".r-variants").value = famLine;
+    document.querySelector(`.release-list[data-vendor="${vendor}"]`).appendChild(node);
+  });
+});
+
+document.querySelectorAll(".release-list").forEach((list) => {
+  list.addEventListener("click", (e) => {
+    if (e.target.classList.contains("btn-del-release")) e.target.closest(".release-card").remove();
+  });
+});
+
+document.querySelectorAll(".btn-save-vendor").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const body = vendorBody(btn.dataset.vendor);
+    const r = await api(`/api/v1/catalog/${btn.dataset.vendor}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body),
+    });
+    if (r) location.reload();
+  });
+});
+document.querySelectorAll(".btn-del-vendor").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete " + btn.dataset.vendor + "?")) return;
+    const r = await api(`/api/v1/catalog/${btn.dataset.vendor}`, {method: "DELETE"});
+    if (r) location.reload();
+  });
+});
+function mirrorBody(id) {
+  const val = (field) => document.querySelector(`[data-mirror="${id}"][data-field="${field}"]`)?.value || "";
+  const body = {url: val("url"), type: val("type") || "http"};
+  const note = val("note");
+  if (note) body.note = note;
+  return body;
+}
+document.querySelectorAll(".btn-save-mirror").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const r = await api(`/api/v1/mirrors/${btn.dataset.mirror}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(mirrorBody(btn.dataset.mirror)),
+    });
+    if (r) flash("Saved " + btn.dataset.mirror, true);
+  });
+});
+document.querySelectorAll(".btn-del-mirror").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!confirm("Delete mirror " + btn.dataset.mirror + "?")) return;
+    const r = await api(`/api/v1/mirrors/${btn.dataset.mirror}`, {method: "DELETE"});
+    if (r) location.reload();
+  });
+});
+document.getElementById("btn-add-mirror")?.addEventListener("click", async () => {
+  const id = document.getElementById("m-id").value;
+  if (!id) return flash("Mirror id required", false);
+  const body = {
+    url: document.getElementById("m-url").value,
+    type: document.getElementById("m-type").value || "http",
+  };
+  const note = document.getElementById("m-note").value;
+  if (note) body.note = note;
+  const r = await api(`/api/v1/mirrors/${id}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  if (r) location.reload();
+});
+</script>
 {% endblock %}

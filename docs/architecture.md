@@ -6,17 +6,18 @@ Multi-Netboot splits **catalog**, **profiles**, and **sites**. It does not mix b
 Control plane (AdminLTE + API)
   catalog YAML ──► nested iPXE compiler ──► HTTP netboot tree
   profile templates ──► unattended files ─┘
+  machines.yaml ──► by-mac scripts, reservations, per-machine unattended
         │
         │ apply (explicit)
         ▼
 Site agent
-  simple-dhcpd (topology A only)
+  simple-dhcpd (topology A only; MAC reservations from machines)
   simple-tftpd
   simple-httpd
   simple-sftpd (operator upload, optional)
 ```
 
-Firmware PXE talks DHCP + TFTP. iPXE then chains to HTTP `boot.ipxe` → nested `menu.ipxe` → vendor → release → arch.
+Firmware PXE talks DHCP + TFTP. iPXE then chains to HTTP `boot.ipxe`, which tries `by-mac/${mac:hexhyp}.ipxe` and falls back to the nested vendor menu.
 
 ## Topology
 
@@ -37,8 +38,19 @@ Mirror IDs live in `data/mirrors.yaml` and are bound per site (`mirror_map`). St
 
 ## Control
 
+The AdminLTE UI and `/api/v1` write the same YAML the renderer reads:
+
+- `POST/PUT/DELETE /api/v1/catalog[/{vendor}]` — vendor catalogs under `data/catalogs/`
+- `PUT/DELETE /api/v1/mirrors/{id}` — `data/mirrors.yaml`
+- `POST/PUT/DELETE /api/v1/profiles[/{id}]` — library YAML + `.j2` templates
+- `POST/PUT/DELETE /api/v1/sites[/{id}]` — site overlays; `PUT .../bindings` and profile instances
+- `GET /sites/{id}` — site hub (network, PXE offers, machines, publish)
+
 - `MULTI_NETBOOT_TOKEN` — API and agent header `X-Multi-Netboot-Token`
-- `MULTI_NETBOOT_ALLOW_CONTROL=1` — start/stop/reload bundled daemons
+- `MULTI_NETBOOT_ALLOW_CONTROL=1` — start/stop/reload bundled `simple-*` daemons (Fleet, Apply, CLI `daemons`)
+- PID files: `var/sites/<id>/pids/` so the control plane and site agent track the same processes
 - Audit log: `var/audit.jsonl`
 
-Follow-on (not v1): WinPE, Secure Boot iPXE, full local repos, RBAC/LDAP, auto-restart on save.
+See [docs/machines.md](machines.md) for inventory, MAC-targeted PXE, deploy/release, and BMC power.
+
+Follow-on (not v1): WinPE, Secure Boot iPXE, full local repos, RBAC/LDAP, auto-restart on save, MAAS commissioning images, fabrics/VLAN UI.

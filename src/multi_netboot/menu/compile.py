@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from multi_netboot.catalog import Release, Variant, VendorCatalog
 from multi_netboot.catalog.load import load_catalogs
+from multi_netboot.machines import Machine, mac_hexhyp
 from multi_netboot.mirrors import ResolvedMirror, resolve_for_release
 from multi_netboot.site import ProfileBinding, SiteConfig
 
@@ -26,6 +27,10 @@ def menu_file_slug(vendor: str, version: str | None = None, arch: str | None = N
 
 def unattended_dir(vendor: str, version: str, arch: str) -> str:
     return f"unattended/{vendor}-{version}-{arch}"
+
+
+def machine_unattended_dir(machine_id: str) -> str:
+    return f"unattended/machines/{machine_id}"
 
 
 def find_binding(
@@ -80,18 +85,22 @@ def variant_cmdline(
     arch: str,
     variant: Variant,
     mirror: ResolvedMirror,
+    *,
+    unattended_rel: str | None = None,
+    force_unattended: bool = False,
 ) -> str:
     parts: list[str] = []
     base_cmd = variant.cmdline or release.netboot.cmdline or ""
     if base_cmd:
         parts.append(base_cmd)
     binding = find_binding(site, vendor.vendor, release.id, arch, variant.id)
-    unatt = f"{site.http_base_url}/{unattended_dir(vendor.vendor, release.version, arch)}"
-    if binding and variant.profile_family == "debian-preseed":
+    use_unattended = force_unattended or binding is not None
+    unatt = f"{site.http_base_url}/{unattended_rel or unattended_dir(vendor.vendor, release.version, arch)}"
+    if use_unattended and variant.profile_family == "debian-preseed":
         parts.append(f"preseed/url={unatt}/preseed.cfg")
-    elif binding and variant.profile_family == "ubuntu-autoinstall":
+    elif use_unattended and variant.profile_family == "ubuntu-autoinstall":
         parts.append(f"ds=nocloud-net;s={unatt}/")
-    elif binding and variant.profile_family == "anaconda-ks":
+    elif use_unattended and variant.profile_family == "anaconda-ks":
         parts.append(f"inst.ks={unatt}/ks.cfg")
         parts.append(f"inst.repo={mirror.url}")
     elif variant.profile_family == "anaconda-ks":
@@ -120,6 +129,7 @@ def _header(comment: str) -> str:
 def compile_menus(
     site: SiteConfig,
     catalogs: list[VendorCatalog] | None = None,
+    machines: list[Machine] | None = None,
 ) -> CompiledMenus:
     catalogs = catalogs if catalogs is not None else load_catalogs()
     out = CompiledMenus()
@@ -128,10 +138,15 @@ def compile_menus(
     default = site.menu.default
 
     out.files["boot.ipxe"] = (
-        _header("chain to HTTP menu")
+        _header("MAC chain then shared menu")
         + f"set netboot_root {http}\n"
+        + "isset ${mac} || set mac ${net0/mac}\n"
+        + "chain ${netboot_root}/by-mac/${mac:hexhyp}.ipxe || goto menu\n"
+        + ":menu\n"
         + "chain ${netboot_root}/menu.ipxe\n"
     )
+    for rel, text in compile_machine_files(site, catalogs, machines or []).items():
+        out.files[rel] = text
 
     vendor_items: list[str] = []
     vendor_actions: list[str] = []
@@ -179,6 +194,73 @@ def compile_menus(
     ]
     out.files["menu.ipxe"] = "\n".join(root_lines)
     return out
+
+
+def compile_machine_files(
+    site: SiteConfig,
+    catalogs: list[VendorCatalog],
+    machines: list[Machine],
+) -> dict[str, str]:
+    """Per-MAC iPXE: installer while deploying, local disk once deployed."""
+    files: dict[str, str] = {}
+    for machine in machines:
+        rel = f"by-mac/{mac_hexhyp(machine.mac)}.ipxe"
+        if machine.status == "deploying" and machine.assignment:
+            files[rel] = compile_machine_boot(site, machine, catalogs)
+        elif machine.status == "deployed":
+            files[rel] = (
+                _header(f"{machine.id} deployed — local disk")
+                + f"# hostname {machine.hostname}\n"
+                + "exit\n"
+            )
+    return files
+
+
+def compile_machine_boot(
+    site: SiteConfig,
+    machine: Machine,
+    catalogs: list[VendorCatalog],
+) -> str:
+    assignment = machine.assignment
+    if assignment is None:
+        raise ValueError(f"machine {machine.id} has no assignment")
+    cat = next((c for c in catalogs if c.vendor == assignment.vendor), None)
+    if cat is None:
+        raise KeyError(f"unknown vendor '{assignment.vendor}'")
+    rel = next((r for r in cat.releases if r.id == assignment.release), None)
+    if rel is None:
+        raise KeyError(f"unknown release '{assignment.release}' for {assignment.vendor}")
+    variant = next((v for v in rel.variants if v.id == assignment.variant), None)
+    if variant is None:
+        raise KeyError(f"unknown variant '{assignment.variant}'")
+    arch = assignment.arch or machine.arch
+    mirror = resolve_for_release(site, cat, rel.version, arch, rel.codename)
+    staged_k = format_netboot(
+        rel.netboot.staged_kernel, mirror=mirror, release=rel, arch=arch
+    )
+    staged_i = format_netboot(
+        rel.netboot.staged_initrd, mirror=mirror, release=rel, arch=arch
+    )
+    cmd = variant_cmdline(
+        site,
+        cat,
+        rel,
+        arch,
+        variant,
+        mirror,
+        unattended_rel=machine_unattended_dir(machine.id),
+        force_unattended=True,
+    )
+    http = site.http_base_url
+    kline = linux_kernel_line(http, staged_k, staged_i, cmd)
+    initrd_url = f"{http}/{staged_i.lstrip('/')}"
+    return (
+        _header(f"{machine.id} {machine.mac} deploying")
+        + f"set netboot_root {http}\n"
+        + f"{kline}\n"
+        + f"initrd {initrd_url}\n"
+        + "boot\n"
+    )
 
 
 def _compile_vendor_menu(

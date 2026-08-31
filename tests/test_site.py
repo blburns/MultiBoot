@@ -13,7 +13,9 @@ def test_lab_and_dc1_present():
 
 def test_asset_expectations_include_debian_kernel(lab_site):
     rows = expected_assets(lab_site)
-    debian = [r for r in rows if r.vendor == "debian" and r.arch == "amd64"][0]
+    debian = next(
+        r for r in rows if r.vendor == "debian" and r.release == "bookworm" and r.arch == "amd64"
+    )
     assert debian.staged_kernel == "assets/debian/12/amd64/linux"
     assert "debian-installer/amd64/linux" in debian.source_kernel
     assert debian.ready is False
